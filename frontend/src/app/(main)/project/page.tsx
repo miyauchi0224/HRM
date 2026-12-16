@@ -13,12 +13,16 @@ import { toast } from '@/lib/toast'
  */
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { EmployeePicker, EmployeeMultiPicker } from '@/components/form/EmployeePicker'
+import { SuggestInput } from '@/components/form/SuggestInput'
+import { nextSequenceNumbers } from '@/lib/textMatch'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import {
   GanttChartSquare, Plus, Pencil, Trash2, X,
   Download, Upload, Users, Calendar,
 } from 'lucide-react'
+import { localDate } from '@/lib/date'
 
 // ─── 型定義 ────────────────────────────────────────────────────────────────
 
@@ -161,17 +165,6 @@ export default function ProjectPage() {
     queryFn: () => api.get('/api/v1/attendance/projects/').then(r => r.data.results ?? r.data),
   })
 
-  /** 社員一覧（プロジェクト管理者選択用: 顧客ロール含む全社員） */
-  const { data: allEmployees = [] } = useQuery<any[]>({
-    queryKey: ['employees-for-project'],
-    queryFn: () => api.get('/api/v1/employees/?for_project=true').then(r => r.data.results ?? r.data),
-  })
-
-  /** 社員一覧（タスク担当者選択用: 顧客を除く） */
-  const { data: staffEmployees = [] } = useQuery<any[]>({
-    queryKey: ['employees-mini'],
-    queryFn: () => api.get('/api/v1/employees/').then(r => r.data.results ?? r.data),
-  })
 
   /** 選択中プロジェクトのガントチャートデータ（selectedId が変わるたびに再取得） */
   const { data: ganttData, isLoading: ganttLoading } = useQuery<any>({
@@ -192,7 +185,7 @@ export default function ProjectPage() {
    * タスクの start/end の最小・最大から求める。
    */
   const allDates = tasks.flatMap(t => [t.start_date, t.end_date].filter(Boolean)) as string[]
-  const today    = new Date().toISOString().slice(0, 10)
+  const today    = localDate()
   const minDate  = allDates.length > 0 ? allDates.reduce((a, b) => (a < b ? a : b)) : today
   const maxDate  = allDates.length > 0 ? allDates.reduce((a, b) => (a > b ? a : b)) : today
   const startMs  = new Date(minDate).getTime()
@@ -314,19 +307,6 @@ export default function ProjectPage() {
    * 管理者チェックボックスのトグル。
    * 汎用にするため key（primary / secondary）と対象フォームを引数で受け取る。
    */
-  const handleManagerToggle = (
-    empId: string,
-    key: 'primary_manager_ids' | 'secondary_manager_ids',
-    setForm: React.Dispatch<React.SetStateAction<ProjectFormState>>,
-  ) => {
-    setForm(f => ({
-      ...f,
-      [key]: f[key].includes(empId)
-        ? f[key].filter(id => id !== empId)
-        : [...f[key], empId],
-    }))
-  }
-
   /** タスクテンプレート CSV ダウンロード */
   const downloadTaskTemplate = async () => {
     if (!selectedId) return
@@ -412,7 +392,7 @@ export default function ProjectPage() {
             <ProjectForm
               form={projectForm}
               setForm={setProjectForm}
-              employees={allEmployees}
+              existingCodes={projects.map(p => p.code)}
               onSubmit={() => createProjectMut.mutate({
                 code:                  projectForm.code,
                 name:                  projectForm.name,
@@ -423,8 +403,6 @@ export default function ProjectPage() {
                 end_date:   projectForm.end_undecided   ? null : (projectForm.end_date   || null),
               })}
               onCancel={() => { setShowNewProject(false); setProjectForm(BLANK_PROJECT_FORM) }}
-              onTogglePrimary={id => handleManagerToggle(id, 'primary_manager_ids', setProjectForm)}
-              onToggleSecondary={id => handleManagerToggle(id, 'secondary_manager_ids', setProjectForm)}
               isPending={createProjectMut.isPending}
               error={createProjectMut.error}
             />
@@ -446,11 +424,9 @@ export default function ProjectPage() {
                     <ProjectForm
                       form={editProjectForm}
                       setForm={setEditProjectForm}
-                      employees={allEmployees}
+                      existingCodes={projects.map(p => p.code)}
                       onSubmit={saveEditProject}
                       onCancel={() => setEditProjectId(null)}
-                      onTogglePrimary={id => handleManagerToggle(id, 'primary_manager_ids', setEditProjectForm)}
-                      onToggleSecondary={id => handleManagerToggle(id, 'secondary_manager_ids', setEditProjectForm)}
                       isPending={updateProjectMut.isPending}
                       error={updateProjectMut.error}
                       isEdit
@@ -598,7 +574,6 @@ export default function ProjectPage() {
               <TaskForm
                 form={taskForm}
                 setForm={setTaskForm}
-                employees={staffEmployees}
                 editTask={editTask}
                 onSubmit={() => {
                   const payload = {
@@ -701,11 +676,10 @@ function DateField({ label, value, undecided, onChange, onToggleUndecided }: Dat
 interface ProjectFormProps {
   form: ProjectFormState
   setForm: React.Dispatch<React.SetStateAction<ProjectFormState>>
-  employees: any[]
+  /** 件番の補完（次の番号）に使う既存の件番 */
+  existingCodes?: string[]
   onSubmit: () => void
   onCancel: () => void
-  onTogglePrimary: (id: string) => void
-  onToggleSecondary: (id: string) => void
   isPending?: boolean
   error?: any
   isEdit?: boolean
@@ -713,9 +687,8 @@ interface ProjectFormProps {
 
 /** プロジェクトの新規作成・編集共通フォーム */
 function ProjectForm({
-  form, setForm, employees,
+  form, setForm, existingCodes,
   onSubmit, onCancel,
-  onTogglePrimary, onToggleSecondary,
   isPending, error, isEdit,
 }: ProjectFormProps) {
   return (
@@ -725,11 +698,12 @@ function ProjectForm({
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="text-xs text-gray-500 block mb-1">件番 *</label>
-          <input
+          <SuggestInput
             value={form.code}
-            onChange={e => setForm(f => ({ ...f, code: e.target.value }))}
+            onChange={v => setForm(f => ({ ...f, code: v }))}
+            suggestions={existingCodes ? nextSequenceNumbers(existingCodes) : []}
             placeholder="PJ001"
-            className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs"
+            inputClassName="w-full px-2 py-1.5 border border-gray-300 rounded text-xs"
           />
         </div>
         <div>
@@ -755,45 +729,23 @@ function ProjectForm({
         />
       </div>
 
-      {/* 主管理者チェックボックス */}
+      {/* 主管理者・従管理者（氏名などで検索して追加） */}
       <div>
         <label className="text-xs text-gray-500 block mb-1">主管理者（複数選択可）</label>
-        <div className="max-h-24 overflow-y-auto border border-gray-200 rounded p-1 space-y-0.5">
-          {employees.length === 0 && (
-            <p className="text-xs text-gray-400 px-1">読み込み中...</p>
-          )}
-          {employees.map((emp: any) => (
-            <label key={emp.id} className="flex items-center gap-1.5 text-xs cursor-pointer hover:bg-gray-50 px-1 py-0.5 rounded">
-              <input
-                type="checkbox"
-                checked={form.primary_manager_ids.includes(emp.id)}
-                onChange={() => onTogglePrimary(emp.id)}
-                className="w-3 h-3"
-              />
-              {emp.full_name}
-            </label>
-          ))}
-        </div>
+        <EmployeeMultiPicker
+          forProject size="sm"
+          value={form.primary_manager_ids}
+          onChange={ids => setForm(f => ({ ...f, primary_manager_ids: ids, secondary_manager_ids: f.secondary_manager_ids.filter(id => !ids.includes(id)) }))}
+        />
       </div>
-
-      {/* 従管理者チェックボックス（主管理者に選択済みの社員は除外） */}
       <div>
         <label className="text-xs text-gray-500 block mb-1">従管理者（複数選択可）</label>
-        <div className="max-h-24 overflow-y-auto border border-gray-200 rounded p-1 space-y-0.5">
-          {employees
-            .filter((emp: any) => !form.primary_manager_ids.includes(emp.id))
-            .map((emp: any) => (
-              <label key={emp.id} className="flex items-center gap-1.5 text-xs cursor-pointer hover:bg-gray-50 px-1 py-0.5 rounded">
-                <input
-                  type="checkbox"
-                  checked={form.secondary_manager_ids.includes(emp.id)}
-                  onChange={() => onToggleSecondary(emp.id)}
-                  className="w-3 h-3"
-                />
-                {emp.full_name}
-              </label>
-            ))}
-        </div>
+        <EmployeeMultiPicker
+          forProject size="sm"
+          value={form.secondary_manager_ids}
+          onChange={ids => setForm(f => ({ ...f, secondary_manager_ids: ids }))}
+          exclude={form.primary_manager_ids}
+        />
       </div>
 
       {/* 開始日・終了日（未定チェックボックス付き） */}
@@ -848,14 +800,13 @@ function ProjectForm({
 interface TaskFormProps {
   form: typeof BLANK_TASK_FORM
   setForm: React.Dispatch<React.SetStateAction<typeof BLANK_TASK_FORM>>
-  employees: any[]
   editTask: ProjectTask | null
   onSubmit: () => void
   onCancel: () => void
 }
 
 /** タスクの新規追加・編集共通フォーム */
-function TaskForm({ form, setForm, employees, editTask, onSubmit, onCancel }: TaskFormProps) {
+function TaskForm({ form, setForm, editTask, onSubmit, onCancel }: TaskFormProps) {
   return (
     <div className="bg-white border border-blue-200 rounded-xl p-4">
       <h3 className="font-medium text-gray-700 mb-3 text-sm">
@@ -875,16 +826,7 @@ function TaskForm({ form, setForm, employees, editTask, onSubmit, onCancel }: Ta
         {/* 担当者 */}
         <div>
           <label className="text-xs text-gray-500 block mb-1">担当者</label>
-          <select
-            value={form.assignee}
-            onChange={e => setForm(f => ({ ...f, assignee: e.target.value }))}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-          >
-            <option value="">未割当</option>
-            {employees.map((emp: any) => (
-              <option key={emp.id} value={emp.id}>{emp.full_name}</option>
-            ))}
-          </select>
+          <EmployeePicker value={form.assignee} onChange={v => setForm(f => ({ ...f, assignee: v }))} emptyLabel="未割当" />
         </div>
         {/* ステータス */}
         <div>

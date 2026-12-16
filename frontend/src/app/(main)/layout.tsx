@@ -8,6 +8,7 @@ import Sidebar from '@/components/layout/Sidebar'
 import { useAuthStore } from '@/lib/store'
 import api from '@/lib/api'
 import InitialPasswordChangeModal from '@/components/InitialPasswordChangeModal'
+import { localMonth } from '@/lib/date'
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const { user, setUser } = useAuthStore()
@@ -42,7 +43,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         })
         // 顧客以外は勤怠・プロジェクトもプリフェッチ
         if (role !== 'customer') {
-          const ym = new Date().toISOString().slice(0, 7)
+          const ym = localMonth()
           queryClient.prefetchQuery({
             queryKey: ['attendance', ym],
             queryFn:  () => api.get(`/api/v1/attendance/?year_month=${ym}`).then((r) => r.data.results ?? r.data),

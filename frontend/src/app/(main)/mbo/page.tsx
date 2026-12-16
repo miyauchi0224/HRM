@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Target, Plus, ChevronDown, ChevronRight, Send, Star, CheckCircle, Pencil, Sparkles } from 'lucide-react'
+import { localMonth } from '@/lib/date'
 
 // ===== 型定義 =====
 interface MBOGoal {
@@ -633,7 +634,7 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
 // ===== 月間報告 新規フォーム =====
 function NewReportForm({ goalId, onSaved, submittedMonths = [] }: { goalId: string; onSaved: () => void; submittedMonths?: string[] }) {
   const [open, setOpen]           = useState(false)
-  const [month, setMonth]         = useState(new Date().toISOString().slice(0, 7))
+  const [month, setMonth]         = useState(localMonth())
   const [action, setAction]       = useState('')
   const [result, setResult]       = useState('')
   const [nextIssue, setNextIssue] = useState('')

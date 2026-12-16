@@ -4,7 +4,9 @@ import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
-import { Receipt, Plus, X, Upload, Download, Paperclip, Image as ImageIcon, File } from 'lucide-react'
+import { Receipt, Plus, X, Upload, Download, Paperclip, Image as ImageIcon, File, History } from 'lucide-react'
+import { SuggestionChips } from '@/components/form/SuggestInput'
+import { localDate } from '@/lib/date'
 
 interface AccountItem { id: string; code: string; name: string; category: string }
 
@@ -20,7 +22,9 @@ interface AttachmentItem {
 interface ExpenseRequest {
   id: string
   expense_date: string
-  account_item: { id: string; name: string }
+  account_item: string
+  account_item_name: string
+  applicant_name: string
   amount: number
   description: string
   status: 'pending' | 'approved' | 'rejected' | 'cancelled'
@@ -228,7 +232,7 @@ export default function ExpensePage() {
                   <div className="flex items-center gap-2 px-5 py-3 hover:bg-gray-50">
                     <div className="flex-1 grid grid-cols-5 gap-2 text-sm">
                       <span className="text-gray-600">{req.expense_date}</span>
-                      <span className="text-gray-700">{req.account_item?.name ?? '—'}</span>
+                      <span className="text-gray-700">{req.account_item_name || '—'}</span>
                       <span className="font-medium text-gray-800">¥{req.amount.toLocaleString()}</span>
                       <span className="text-gray-500 truncate">{req.description || '—'}</span>
                       <span>
@@ -329,7 +333,7 @@ export default function ExpensePage() {
 }
 
 function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const [date, setDate]         = useState(today)
   const [accountId, setAccount] = useState('')
   const [amount, setAmount]     = useState('')
@@ -340,6 +344,29 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
     queryKey: ['account-items'],
     queryFn: () => api.get('/api/v1/expense/account-items/').then((r) => r.data.results ?? r.data),
   })
+
+  // 入力補完: 自分の過去の申請（一覧画面で取得済みのものを使う）
+  const me = useAuthStore((s) => s.user)
+  const { data: requests = [] } = useQuery<ExpenseRequest[]>({
+    queryKey: ['expense-requests'],
+    queryFn: () => api.get('/api/v1/expense/requests/').then((r) => r.data.results ?? r.data),
+  })
+  const mine = requests
+    .filter((r) => r.applicant_name === me?.full_name && r.status !== 'cancelled')
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  // 「前回と同じ内容」: 勘定科目・金額・説明の組み合わせで重複を除いた最近の 4 件
+  const recentSets = mine.filter((r, i, arr) =>
+    arr.findIndex((x) => x.account_item === r.account_item && x.amount === r.amount && x.description === r.description) === i,
+  ).slice(0, 4)
+  // 説明の候補: 選んだ勘定科目で過去に使った説明
+  const pastDescriptions = [...new Set(
+    mine.filter((r) => !accountId || r.account_item === accountId).map((r) => r.description).filter(Boolean),
+  )].slice(0, 6)
+  const applyRecent = (r: ExpenseRequest) => {
+    setAccount(r.account_item)
+    setAmount(String(r.amount))
+    setDesc(r.description)
+  }
 
   const save = async () => {
     setSaving(true)
@@ -366,6 +393,20 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl">×</button>
         </div>
         <div className="p-6 space-y-4">
+          {recentSets.length > 0 && (
+            <div>
+              <p className="text-xs text-gray-500 mb-1.5 flex items-center gap-1"><History size={12} /> 前回と同じ内容で入力</p>
+              <div className="flex flex-wrap gap-1.5">
+                {recentSets.map((r) => (
+                  <button key={r.id} type="button" onClick={() => applyRecent(r)}
+                    title={r.description}
+                    className="text-xs px-2.5 py-1 rounded-full border border-gray-200 text-gray-600 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 max-w-full truncate">
+                    {r.account_item_name}・¥{Number(r.amount).toLocaleString()}{r.description ? `・${r.description.slice(0, 12)}` : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">経費発生日</label>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
@@ -390,6 +431,7 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
             <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none"
               placeholder="任意" />
+            <SuggestionChips value={desc} onChange={setDesc} templates={pastDescriptions} label="過去の説明" />
           </div>
         </div>
         <div className="flex gap-3 px-6 pb-6">

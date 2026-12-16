@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { AlertTriangle, CalendarCheck, CalendarOff, CheckCircle2, Plus, X } from 'lucide-react'
+import { SuggestionChips, useInputHistory } from '@/components/form/SuggestInput'
+import { localDate } from '@/lib/date'
 
 // ===== 型定義 =====
 interface LeaveBalance {
@@ -59,6 +61,17 @@ interface LeaveRequest {
 const LEAVE_TYPE_LABEL: Record<string, string> = {
   annual: '有給休暇', special: '特別休暇', sick: '病気休暇',
   maternity: '産休', childcare: '育休', bereavement: '忌引き', compensatory: '代休',
+}
+
+/** 理由欄の定型文（休暇の種類ごと） */
+const REASON_TEMPLATES: Record<string, string[]> = {
+  annual:       ['私用のため', '家族の用事のため', '通院のため', 'リフレッシュのため'],
+  special:      ['結婚のため', '配偶者の出産のため', '裁判員として出廷のため'],
+  sick:         ['体調不良のため', '通院のため', '発熱のため'],
+  maternity:    ['産前産後休業のため'],
+  childcare:    ['育児休業のため', '子の看護のため'],
+  bereavement:  ['親族の葬儀のため（続柄: ）'],
+  compensatory: ['休日出勤の代休として'],
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
@@ -254,7 +267,7 @@ export default function LeavePage() {
 
 // ===== 新規申請モーダル =====
 function NewLeaveModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const [leaveType, setLeaveType] = useState('annual')
   const [startDate, setStart]     = useState(today)
   const [endDate,   setEnd]       = useState(today)
@@ -263,6 +276,7 @@ function NewLeaveModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   const [saving,    setSaving]    = useState(false)
   const [holidayWork, setHolidayWork] = useState('')
   const isCompensatory = leaveType === 'compensatory'
+  const reasonHistory = useInputHistory(`leave-reason-${leaveType}`, 5)
 
   // 代休の元にできる休日出勤（未使用・期限内）
   const { data: holidayWorks = [] } = useQuery<HolidayWork[]>({
@@ -292,6 +306,7 @@ function NewLeaveModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         reason,
         ...(isCompensatory ? { holiday_work: holidayWork } : {}),
       })
+      reasonHistory.remember(reason)
       onSaved()
     } catch (e: any) {
       const data = e.response?.data
@@ -398,6 +413,7 @@ function NewLeaveModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none"
               placeholder="任意"
             />
+            <SuggestionChips value={reason} onChange={setReason} templates={REASON_TEMPLATES[leaveType]} historyKey={`leave-reason-${leaveType}`} />
           </div>
         </div>
 

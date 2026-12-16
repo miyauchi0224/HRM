@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { getPunchLocation } from '@/lib/geo'
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import CalendarPanel from './components/CalendarPanel'
+import { localDate } from '@/lib/date'
 
 export default function DashboardPage() {
   const user       = useAuthStore((s) => s.user)
@@ -17,11 +18,15 @@ export default function DashboardPage() {
   const qc   = useQueryClient()
   const [clockError, setClockError] = useState<string | null>(null)
 
-  const now   = new Date()
-  const today = now.toISOString().slice(0, 10)
-  const hour  = now.getHours()
-  const greeting = hour < 11 ? 'おはようございます' : hour < 18 ? 'こんにちは' : 'お疲れさまです'
-  const todayLabel = now.toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' })
+  // 時刻に依存する表示はブラウザでマウントしてから決める。
+  // サーバー（UTC）とブラウザ（日本時間）で挨拶・日付が変わり、Hydration エラーになるため。
+  const [now, setNow] = useState<Date | null>(null)
+  useEffect(() => { setNow(new Date()) }, [])
+  // toISOString() は UTC なので、日本時間の 0〜9 時に前日の日付になる。ローカル日付で作る
+  const today = now ? localDate(now) : ''
+  const hour  = now?.getHours() ?? 12
+  const greeting = !now ? 'ようこそ' : hour < 11 ? 'おはようございます' : hour < 18 ? 'こんにちは' : 'お疲れさまです'
+  const todayLabel = now ? now.toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' }) : ' '
 
   const { data: summary } = useQuery({
     queryKey: ['attendance-summary'],
@@ -31,6 +36,7 @@ export default function DashboardPage() {
   const { data: todayRecords = [] } = useQuery<any[]>({
     queryKey: ['attendance', today],
     queryFn: () => api.get(`/api/v1/attendance/?year_month=${today.slice(0, 7)}`).then((r) => r.data.results ?? r.data),
+    enabled: !!today,
   })
 
   const todayRecord = todayRecords.find((r: any) => r.date === today)

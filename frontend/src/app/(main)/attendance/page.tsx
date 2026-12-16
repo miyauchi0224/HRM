@@ -6,12 +6,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { getPunchLocation } from '@/lib/geo'
 import { useAuthStore } from '@/lib/store'
+import { EmployeePicker, EmployeeMultiPicker } from '@/components/form/EmployeePicker'
+import { SuggestInput } from '@/components/form/SuggestInput'
+import { nextSequenceNumbers } from '@/lib/textMatch'
 import {
   Clock, Play, Square, Download, Upload,
   FileSpreadsheet, FileText, File,
   ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Check, ShieldAlert,
   GanttChartSquare, CheckCircle2, Circle,
 } from 'lucide-react'
+import { localDate, localMonth } from '@/lib/date'
 
 type AttendanceStatus = 'not_started' | 'working' | 'break' | 'done'
 type Tab = 'clock' | 'export' | 'upload' | 'projects' | 'overtime36' | 'gantt'
@@ -69,11 +73,11 @@ export default function AttendancePage() {
   const activeTab: Tab = tabParam && TAB_KEYS.includes(tabParam) ? tabParam : 'clock'
   const setActiveTab = (key: Tab) =>
     router.replace(key === 'clock' ? '/attendance' : `/attendance?tab=${key}`, { scroll: false })
-  const [yearMonth, setYearMonth]       = useState(() => new Date().toISOString().slice(0, 7))
+  const [yearMonth, setYearMonth]       = useState(() => localMonth())
   const [editId, setEditId]             = useState<string | null>(null)
   const [editData, setEditData]         = useState<EditData>({ stamped_clock_in: '', clock_in: '', stamped_clock_out: '', clock_out: '', break_minutes: 60, note: '', project_records: [] })
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
 
   const { data: records = [] } = useQuery<any[]>({
     queryKey: ['attendance', yearMonth],
@@ -604,7 +608,7 @@ export default function AttendancePage() {
 
 // ===== エクスポートパネル =====
 function ExportPanel() {
-  const currentMonth = new Date().toISOString().slice(0, 7)
+  const currentMonth = localMonth()
   const currentYear  = new Date().getFullYear()
   const [yearMonth, setYearMonth] = useState(currentMonth)
   const [year, setYear]           = useState(currentYear)
@@ -864,11 +868,6 @@ function ProjectsPanel() {
     queryFn: () => api.get('/api/v1/attendance/projects/').then((r) => r.data.results ?? r.data),
   })
 
-  // プロジェクト管理者選択用: 顧客ロール含む全社員
-  const { data: employees = [] } = useQuery<any[]>({
-    queryKey: ['employees-for-project'],
-    queryFn: () => api.get('/api/v1/employees/?for_project=true').then((r) => r.data.results ?? r.data),
-  })
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/attendance/projects/${id}/`),
@@ -938,37 +937,21 @@ function ProjectsPanel() {
                       <td className="px-4 py-2 space-y-2">
                         <div>
                           <label className="text-xs text-gray-500 block mb-1">主管理者</label>
-                          <select
-                            multiple
+                          <EmployeeMultiPicker
+                            forProject size="sm"
                             value={editData.primary_manager_ids ?? []}
-                            onChange={(e) => setEditData((d) => ({
-                              ...d,
-                              primary_manager_ids: Array.from(e.target.selectedOptions, (opt) => opt.value)
-                            }))}
-                            className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
-                            size={2}
-                          >
-                            {employees.map((e: any) => (
-                              <option key={e.id} value={e.id}>{e.full_name}</option>
-                            ))}
-                          </select>
+                            onChange={(ids) => setEditData((d) => ({ ...d, primary_manager_ids: ids }))}
+                            exclude={editData.secondary_manager_ids}
+                          />
                         </div>
                         <div>
                           <label className="text-xs text-gray-500 block mb-1">従管理者</label>
-                          <select
-                            multiple
+                          <EmployeeMultiPicker
+                            forProject size="sm"
                             value={editData.secondary_manager_ids ?? []}
-                            onChange={(e) => setEditData((d) => ({
-                              ...d,
-                              secondary_manager_ids: Array.from(e.target.selectedOptions, (opt) => opt.value)
-                            }))}
-                            className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
-                            size={2}
-                          >
-                            {employees.map((e: any) => (
-                              <option key={e.id} value={e.id}>{e.full_name}</option>
-                            ))}
-                          </select>
+                            onChange={(ids) => setEditData((d) => ({ ...d, secondary_manager_ids: ids }))}
+                            exclude={editData.primary_manager_ids}
+                          />
                         </div>
                       </td>
                       <td className="px-4 py-2">
@@ -1036,7 +1019,7 @@ function ProjectsPanel() {
 
       {showNew && (
         <NewProjectModal
-          employees={employees}
+          existingCodes={projects.map((p) => p.code)}
           onClose={() => setShowNew(false)}
           onSaved={() => {
             setShowNew(false)
@@ -1049,11 +1032,11 @@ function ProjectsPanel() {
 }
 
 function NewProjectModal({
-  employees,
+  existingCodes,
   onClose,
   onSaved,
 }: {
-  employees: any[]
+  existingCodes: string[]
   onClose: () => void
   onSaved: () => void
 }) {
@@ -1099,11 +1082,11 @@ function NewProjectModal({
             <label className="text-sm font-medium text-gray-700 block mb-1">
               件番 <span className="text-red-500">*</span>
             </label>
-            <input
+            <SuggestInput
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={setCode}
+              suggestions={nextSequenceNumbers(existingCodes)}
               placeholder="例: PJ-2026-001"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
             />
           </div>
           <div>
@@ -1121,34 +1104,13 @@ function NewProjectModal({
             <label className="text-sm font-medium text-gray-700 block mb-1">
               主管理者 <span className="text-red-500">*</span>
             </label>
-            <select
-              multiple
-              value={primaryManagers}
-              onChange={(e) => setPrimaryManagers(Array.from(e.target.selectedOptions, (opt) => opt.value))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-              size={3}
-            >
-              {employees.map((e: any) => (
-                <option key={e.id} value={e.id}>{e.full_name}</option>
-              ))}
-            </select>
-            <p className="text-xs text-gray-500 mt-1">Ctrl+クリックで複数選択</p>
+            <EmployeeMultiPicker forProject value={primaryManagers} onChange={setPrimaryManagers} exclude={secondaryManagers} />
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">
               従管理者
             </label>
-            <select
-              multiple
-              value={secondaryManagers}
-              onChange={(e) => setSecondaryManagers(Array.from(e.target.selectedOptions, (opt) => opt.value))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-              size={3}
-            >
-              {employees.map((e: any) => (
-                <option key={e.id} value={e.id}>{e.full_name}</option>
-              ))}
-            </select>
+            <EmployeeMultiPicker forProject value={secondaryManagers} onChange={setSecondaryManagers} exclude={primaryManagers} />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
         </div>
@@ -1185,10 +1147,6 @@ function GanttPanel() {
     queryFn: () => api.get('/api/v1/attendance/projects/').then(r => r.data.results ?? r.data),
   })
   // ガントチャートのタスク担当者用: 顧客ロール含む全社員
-  const { data: employees = [] } = useQuery<any[]>({
-    queryKey: ['employees-for-project'],
-    queryFn: () => api.get('/api/v1/employees/?for_project=true').then(r => r.data.results ?? r.data),
-  })
   const { data: ganttData, isLoading } = useQuery<any>({
     queryKey: ['gantt', selectedProjectId],
     queryFn: () => api.get(`/api/v1/attendance/projects/${selectedProjectId}/gantt/`).then(r => r.data),
@@ -1215,8 +1173,8 @@ function GanttPanel() {
 
   // ガントチャート描画用: 全タスクの日付範囲を計算
   const allDates = tasks.flatMap(t => [t.start_date, t.end_date].filter(Boolean))
-  const minDate = allDates.length > 0 ? allDates.reduce((a, b) => a < b ? a : b) : new Date().toISOString().slice(0, 10)
-  const maxDate = allDates.length > 0 ? allDates.reduce((a, b) => a > b ? a : b) : new Date().toISOString().slice(0, 10)
+  const minDate = allDates.length > 0 ? allDates.reduce((a, b) => a < b ? a : b) : localDate()
+  const maxDate = allDates.length > 0 ? allDates.reduce((a, b) => a > b ? a : b) : localDate()
   const startMs = new Date(minDate).getTime()
   const endMs   = new Date(maxDate).getTime()
   const totalDays = Math.max(1, Math.ceil((endMs - startMs) / 86400000) + 1)
@@ -1352,10 +1310,7 @@ function GanttPanel() {
                 </div>
                 <div>
                   <label className="text-xs text-gray-500 block mb-1">担当者</label>
-                  <select value={taskForm.assignee} onChange={e => setTaskForm(f => ({...f, assignee: e.target.value}))} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                    <option value="">未割当</option>
-                    {employees.map((emp: any) => <option key={emp.id} value={emp.id}>{emp.full_name}</option>)}
-                  </select>
+                  <EmployeePicker forProject value={taskForm.assignee} onChange={(v) => setTaskForm(f => ({...f, assignee: v}))} emptyLabel="未割当" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-500 block mb-1">ステータス</label>
@@ -1399,7 +1354,7 @@ function GanttPanel() {
 
 // ===== 36協定状況ダッシュボード =====
 function OvertimeDashboardPanel() {
-  const [yearMonth, setYearMonth] = useState(() => new Date().toISOString().slice(0, 7))
+  const [yearMonth, setYearMonth] = useState(() => localMonth())
 
   const { data, isLoading } = useQuery<any>({
     queryKey: ['overtime-dashboard', yearMonth],

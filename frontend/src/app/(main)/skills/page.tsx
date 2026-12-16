@@ -4,6 +4,8 @@ import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { Award, Plus, AlertTriangle, Upload, Download, X, Image as ImageIcon } from 'lucide-react'
+import { SuggestInput, SuggestionItem } from '@/components/form/SuggestInput'
+import { SKILL_PRESETS, SkillPreset, DEFAULT_SKILL_LEVELS, findSkillPreset } from '@/lib/skillCatalog'
 
 interface Skill {
   id: string
@@ -258,6 +260,20 @@ function NewSkillModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   const [note, setNote]           = useState('')
   const [saving, setSaving]       = useState(false)
 
+  // 入力補完: 定番のスキル・資格（選ぶとカテゴリと発行機関が入る）
+  const categoryLabel = (v: string) => CATEGORY_OPTIONS.find((o) => o.value === v)?.label ?? ''
+  const nameSuggestions: SuggestionItem<SkillPreset>[] = SKILL_PRESETS.map((p) => ({
+    value: p.name, hint: [categoryLabel(p.category), p.organizer].filter(Boolean).join('・'), keywords: p.keywords, data: p,
+  }))
+  const organizerSuggestions = [...new Set(SKILL_PRESETS.map((p) => p.organizer).filter((o): o is string => !!o))]
+  const levelSuggestions = findSkillPreset(name)?.levels ?? DEFAULT_SKILL_LEVELS
+  const applyPreset = (p?: SkillPreset) => {
+    if (!p) return
+    setCategory(p.category)
+    if (p.organizer) setOrganizer(p.organizer)
+    if (p.levels?.length === 1) setLevel(p.levels[0])
+  }
+
   const save = async () => {
     setSaving(true)
     try {
@@ -290,9 +306,9 @@ function NewSkillModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
             <label className="text-sm font-medium text-gray-700 block mb-1">
               スキル・資格名 <span className="text-red-500">*</span>
             </label>
-            <input value={name} onChange={(e) => setName(e.target.value)}
-              placeholder="例: AWS Solutions Architect"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+            <SuggestInput<SkillPreset> value={name} onChange={setName} autoFocus
+              suggestions={nameSuggestions} onSelect={(it) => applyPreset(it.data)}
+              placeholder="例: 基本情報、AWS、TOEIC（候補から選ぶとカテゴリ等も入ります）" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -306,16 +322,14 @@ function NewSkillModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
             </div>
             <div>
               <label className="text-sm font-medium text-gray-700 block mb-1">レベル</label>
-              <input value={level} onChange={(e) => setLevel(e.target.value)}
-                placeholder="例: 上級、合格、3級"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+              <SuggestInput value={level} onChange={setLevel} suggestions={levelSuggestions}
+                placeholder="例: 上級、合格、3級" />
             </div>
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">主催者・発行機関</label>
-            <input value={organizer} onChange={(e) => setOrganizer(e.target.value)}
-              placeholder="例: IPA、AWS、TOEIC"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+            <SuggestInput value={organizer} onChange={setOrganizer} suggestions={organizerSuggestions}
+              placeholder="例: IPA、AWS、IIBC" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

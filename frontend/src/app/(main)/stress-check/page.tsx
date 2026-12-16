@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
 import Link from 'next/link'
 import { ClipboardList, Calendar, CheckCircle2, Clock, AlertCircle } from 'lucide-react'
+import { localDate } from '@/lib/date'
 
 interface StressCheckPeriod {
   id: string
@@ -22,7 +23,7 @@ export default function StressCheckPage() {
     queryFn: () => api.get('/api/v1/stress-check/periods/').then((r) => r.data.results ?? r.data),
   })
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const active = periods.filter((p) => p.start_date <= today && today <= p.end_date)
   const upcoming = periods.filter((p) => p.start_date > today)
   const past = periods.filter((p) => p.end_date < today)

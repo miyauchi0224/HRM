@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { UserPlus, Briefcase, ChevronDown, ChevronUp, Plus, CalendarDays, MapPin, DollarSign } from 'lucide-react'
+import { SuggestInput } from '@/components/form/SuggestInput'
+import { useOrgVocabulary } from '@/lib/employees'
 
 interface JobPosting {
   id: string
@@ -201,6 +203,7 @@ export default function RecruitmentPage() {
   const qc = useQueryClient()
   const [selectedJob, setSelectedJob] = useState<JobPosting | null>(null)
   const [showNewJob, setShowNewJob] = useState(false)
+  const vocab = useOrgVocabulary()
   const [jobForm, setJobForm] = useState({
     title: '',
     department: '',
@@ -380,11 +383,12 @@ export default function RecruitmentPage() {
 
               {/* 部署・雇用形態 */}
               <div className="grid grid-cols-2 gap-3">
-                <input
-                  className="border rounded-lg px-3 py-2 text-sm"
+                <SuggestInput
+                  inputClassName="w-full border rounded-lg px-3 py-2 text-sm"
                   placeholder="部署"
                   value={jobForm.department}
-                  onChange={(e) => setJobForm({ ...jobForm, department: e.target.value })}
+                  suggestions={vocab.departments}
+                  onChange={(v) => setJobForm({ ...jobForm, department: v })}
                 />
                 <select
                   className="border rounded-lg px-3 py-2 text-sm"

@@ -5,6 +5,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Plus, Trash2, UserCheck } from 'lucide-react'
+import { useEmployeeOptions } from '@/lib/employees'
+import { EmployeePicker } from '@/components/form/EmployeePicker'
+import { SuggestInput, useInputHistory } from '@/components/form/SuggestInput'
+import { localDate } from '@/lib/date'
 
 interface Delegation {
   id: string
@@ -18,7 +22,6 @@ interface Delegation {
   is_active: boolean
 }
 
-interface EmployeeOption { id: string; full_name: string; department: string }
 
 /** 代理承認の設定（詳細設計書 7.3） */
 export default function DelegationPage() {
@@ -119,23 +122,24 @@ function Section({ title, rows, onDelete, showDelete = false }: {
 }
 
 function NewDelegationModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const [delegate, setDelegate] = useState('')
   const [start, setStart]       = useState(today)
   const [end, setEnd]           = useState(today)
   const [reason, setReason]     = useState('')
   const [saving, setSaving]     = useState(false)
 
-  // 代理人の候補（プロジェクト管理者選択と同じく全社員を取得）
-  const { data: employees = [] } = useQuery<EmployeeOption[]>({
-    queryKey: ['employees-all-options'],
-    queryFn: () => api.get('/api/v1/employees/?for_project=true&page_size=100').then((r) => r.data.results ?? r.data),
-  })
+  // 代理人の候補（全社員。自分は除く）
+  const me = useAuthStore((s) => s.user)
+  const { data: allEmployees } = useEmployeeOptions({ forProject: true })
+  const employees = allEmployees.filter((e) => e.user?.id !== me?.id)
+  const reasonHistory = useInputHistory('delegation-reason')
 
   const save = async () => {
     setSaving(true)
     try {
       await api.post('/api/v1/approval/delegations/', { delegate, start_date: start, end_date: end, reason })
+      reasonHistory.remember(reason)
       onSaved()
     } catch (e: any) {
       const d = e.response?.data
@@ -155,13 +159,7 @@ function NewDelegationModal({ onClose, onSaved }: { onClose: () => void; onSaved
         <div className="p-6 space-y-4">
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">代理人</label>
-            <select value={delegate} onChange={(e) => setDelegate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-              <option value="">選択してください</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>{e.full_name}（{e.department}）</option>
-              ))}
-            </select>
+            <EmployeePicker value={delegate} onChange={(v) => setDelegate(v)} employees={employees} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -177,8 +175,9 @@ function NewDelegationModal({ onClose, onSaved }: { onClose: () => void; onSaved
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">理由</label>
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例：夏季休暇"
-                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+            <SuggestInput value={reason} onChange={setReason} placeholder="例：夏季休暇"
+                          historyKey="delegation-reason"
+                          suggestions={['夏季休暇', '年末年始休暇', '有給休暇', '出張', '研修', '産休・育休']} />
           </div>
         </div>
         <div className="flex gap-3 px-6 pb-6">

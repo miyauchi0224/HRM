@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { BarChartHorizontal, CheckCircle2, Plus, Send } from 'lucide-react'
+import { localDate } from '@/lib/date'
 
 export interface PulseQuestion { id: string; order: number; text: string; kind: 'scale5' | 'enps' | 'text'; is_required: boolean }
 export interface PulseSurvey {
@@ -28,7 +29,7 @@ export default function PulsePage() {
   const isHR = HR_ROLES.includes(useAuthStore((s) => s.user?.role ?? ''))
   const qc   = useQueryClient()
   const [showNew, setShowNew] = useState(false)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
 
   const { data: surveys = [], isLoading } = useQuery<PulseSurvey[]>({
     queryKey: ['pulse-surveys'],
@@ -110,7 +111,7 @@ export default function PulsePage() {
 
 function NewSurveyModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const today = new Date()
-  const iso = (d: Date) => d.toISOString().slice(0, 10)
+  const iso = localDate
   const [title, setTitle]   = useState(`${today.getMonth() + 1}月のパルスサーベイ`)
   const [start, setStart]   = useState(iso(today))
   const [end, setEnd]       = useState(iso(new Date(today.getTime() + 7 * 86400000)))

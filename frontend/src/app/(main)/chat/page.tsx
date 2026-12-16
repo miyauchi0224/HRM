@@ -3,6 +3,9 @@ import { useState, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
+import { useEmployeeOptions, employeeSearchFields } from '@/lib/employees'
+import { filterAndRank } from '@/lib/textMatch'
+import { EmployeeMultiPicker } from '@/components/form/EmployeePicker'
 import { MessageSquare, Plus, Send, Paperclip, X, FileText, Image as ImageIcon, Users, Sparkles, Loader2 } from 'lucide-react'
 
 const MAX_TOTAL_BYTES = 10 * 1024 * 1024 // 10MB
@@ -416,10 +419,7 @@ function MemberManagementModal({
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
 
-  const { data: employees = [] } = useQuery({
-    queryKey: ['employees-for-chat'],
-    queryFn: () => api.get('/api/v1/employees/').then((r) => r.data.results ?? r.data),
-  })
+  const { data: employees } = useEmployeeOptions()
 
   const addMut = useMutation({
     mutationFn: (userId: string) =>
@@ -443,11 +443,12 @@ function MemberManagementModal({
   const memberIds = new Set(room.members.map((m) => m.id))
 
   // 検索フィルタ: まだメンバーでない従業員を対象に絞り込む
-  const filtered = employees.filter((emp: any) => {
-    const uid = emp.user?.id
-    if (!uid || memberIds.has(uid)) return false
-    return emp.full_name?.includes(search) || emp.user?.email?.includes(search)
-  })
+  // ひらがな・カタカナ、全角・半角を区別せず、氏名・フリガナ・部署・メールで検索する
+  const filtered = filterAndRank(
+    employees.filter((emp) => { const uid = emp.user?.id; return !!uid && !memberIds.has(uid) }),
+    search,
+    employeeSearchFields,
+  )
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -508,7 +509,7 @@ function MemberManagementModal({
           </p>
           <input
             className="w-full border rounded-lg px-3 py-2 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-            placeholder="名前・メールで検索..."
+            placeholder="氏名・フリガナ・部署・メールで検索..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -530,7 +531,7 @@ function MemberManagementModal({
                     </div>
                   </div>
                   <button
-                    onClick={() => addMut.mutate(emp.user?.id)}
+                    onClick={() => emp.user && addMut.mutate(emp.user.id)}
                     disabled={addMut.isPending}
                     className="text-xs text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded-lg transition-colors disabled:opacity-50"
                   >
@@ -561,10 +562,7 @@ function MemberManagementModal({
 function NewGroupModal({ onClose, onCreated }: { onClose: () => void; onCreated: (room: any) => void }) {
   const [name, setName] = useState('')
   const [memberIds, setMemberIds] = useState<string[]>([])
-  const { data: employees = [] } = useQuery({
-    queryKey: ['employees-for-chat'],
-    queryFn: () => api.get('/api/v1/employees/').then((r) => r.data.results ?? r.data),
-  })
+  const me = useAuthStore((s) => s.user)
 
   const createMut = useMutation({
     mutationFn: () =>
@@ -588,25 +586,12 @@ function NewGroupModal({ onClose, onCreated }: { onClose: () => void; onCreated:
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">メンバーを選択</label>
-            <div className="border rounded-lg divide-y max-h-48 overflow-y-auto">
-              {employees.map((emp: any) => (
-                <label key={emp.id} className="flex items-center gap-3 px-3 py-2 hover:bg-gray-50 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={memberIds.includes(emp.user?.id)}
-                    onChange={(e) => {
-                      const uid = emp.user?.id
-                      if (!uid) return
-                      setMemberIds(e.target.checked
-                        ? [...memberIds, uid]
-                        : memberIds.filter((id) => id !== uid)
-                      )
-                    }}
-                  />
-                  <span className="text-sm text-gray-700">{emp.full_name}</span>
-                </label>
-              ))}
-            </div>
+            <EmployeeMultiPicker
+              valueKey="userId"
+              value={memberIds}
+              onChange={setMemberIds}
+              exclude={me ? [me.id] : undefined}
+            />
           </div>
         </div>
         <div className="flex gap-3 mt-6">

@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { AlertTriangle, Pencil, Plus, Stethoscope } from 'lucide-react'
+import { EmployeePicker } from '@/components/form/EmployeePicker'
 
 interface Checkup {
   id: string
@@ -238,12 +239,6 @@ function CheckupModal({ initial, fiscalYear, onClose, onSaved }: {
   const set = (k: keyof typeof form, v: string | number) => setForm((f) => ({ ...f, [k]: v }))
   const needsFollowup = form.result === 'd_reexam' || form.result === 'e_treatment'
 
-  const { data: employees = [] } = useQuery<{ id: string; full_name: string; department: string }[]>({
-    queryKey: ['employees-options'],
-    // 労務ロールは社員一覧の閲覧権限がないため、全社員を返す選択肢用の一覧を使う
-    queryFn: () => api.get('/api/v1/employees/?for_project=true&page_size=100').then((r) => r.data.results ?? r.data),
-    enabled: !initial,
-  })
 
   const save = async () => {
     setSaving(true)
@@ -272,10 +267,8 @@ function CheckupModal({ initial, fiscalYear, onClose, onSaved }: {
         <div className="p-6 grid grid-cols-2 gap-4">
           {!initial && (
             <label className="col-span-2 text-sm text-gray-700">社員
-              <select value={form.employee} onChange={(e) => set('employee', e.target.value)} className={`${input} mt-1`}>
-                <option value="">選択してください</option>
-                {employees.map((e) => <option key={e.id} value={e.id}>{e.full_name}（{e.department}）</option>)}
-              </select>
+              {/* 労務ロールは社員一覧の閲覧権限がないため、全社員を返す選択肢用の一覧を使う */}
+              <EmployeePicker className="mt-1" forProject value={form.employee} onChange={(v) => set('employee', v)} />
             </label>
           )}
           <label className="text-sm text-gray-700">年度

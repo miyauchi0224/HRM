@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { CheckSquare, Plus, X, Calendar, Pencil, BookOpen, GripVertical, Send, Sparkles, Loader2 } from 'lucide-react'
+import { localDate } from '@/lib/date'
 
 // ===== 型定義 =====
 type TodoStatus = 'not_started' | 'in_progress' | 'done'
@@ -399,7 +400,7 @@ function NewTodoModal({
 // ===== 日報セクション（別の日も参照・編集・提出可能）=====
 function DailyReportSection() {
   const qc = useQueryClient()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const [date, setDate]         = useState(today)
   const [content, setContent]   = useState('')
   const [tomorrow, setTomorrow] = useState('')

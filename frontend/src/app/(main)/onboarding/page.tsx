@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { CheckCircle2, Circle, ClipboardList, Plus } from 'lucide-react'
+import { EmployeePicker } from '@/components/form/EmployeePicker'
 
 // ===== 型定義 =====
 interface TaskItem {
@@ -47,11 +48,6 @@ interface TemplateTask {
   category_label: string
   due_days_from_hire: number
   order: number
-}
-
-interface Employee {
-  id: string
-  full_name: string
 }
 
 // カテゴリごとの色設定
@@ -254,11 +250,6 @@ function HRView() {
       api.get('/api/v1/onboarding/assignments/').then((r) => r.data.results ?? r.data),
   })
 
-  const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: ['employees-simple'],
-    queryFn: () =>
-      api.get('/api/v1/employees/').then((r) => r.data.results ?? r.data),
-  })
 
   const assignMut = useMutation({
     mutationFn: ({ template_id, employee_id }: { template_id: string; employee_id: string }) =>
@@ -417,18 +408,7 @@ function HRView() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   対象社員
                 </label>
-                <select
-                  value={selectedEmployeeId}
-                  onChange={(e) => setSelectedEmployeeId(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">選択してください</option>
-                  {employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.full_name}
-                    </option>
-                  ))}
-                </select>
+                <EmployeePicker value={selectedEmployeeId} onChange={(v) => setSelectedEmployeeId(v)} />
               </div>
             </div>
 

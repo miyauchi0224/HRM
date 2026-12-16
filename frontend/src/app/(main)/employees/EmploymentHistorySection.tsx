@@ -5,6 +5,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Plus } from 'lucide-react'
+import { useOrgVocabulary, POSITION_OPTIONS as POSITIONS } from '@/lib/employees'
+import { SuggestInput, useInputHistory } from '@/components/form/SuggestInput'
+import { localDate } from '@/lib/date'
 
 interface History {
   id: string
@@ -65,6 +68,7 @@ export default function EmploymentHistorySection({ employeeId }: { employeeId: s
           qc.invalidateQueries({ queryKey: ['employment-history', employeeId] })
           qc.invalidateQueries({ queryKey: ['employee', employeeId] })
           qc.invalidateQueries({ queryKey: ['employees'] })
+          qc.invalidateQueries({ queryKey: ['employee-options'] })
         }} onCancel={() => setShowForm(false)} />
       )}
 
@@ -94,11 +98,15 @@ export default function EmploymentHistorySection({ employeeId }: { employeeId: s
 
 function OrderForm({ employeeId, onDone, onCancel }: { employeeId: string; onDone: () => void; onCancel: () => void }) {
   const [form, setForm] = useState({
-    effective_date: new Date().toISOString().slice(0, 10),
+    effective_date: localDate(),
     department: '', position: '', grade: '', employment_type: '', note: '',
   })
   const [saving, setSaving] = useState(false)
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }))
+  const vocab = useOrgVocabulary()
+  const noteHistory = useInputHistory('employment-order-note')
+  // 定番の役職名に、登録済みの役職名を加える
+  const positionSuggestions = [...vocab.positions, ...POSITIONS.filter((p) => !vocab.positions.some((v) => v.value === p))]
 
   const save = async () => {
     setSaving(true)
@@ -106,6 +114,7 @@ function OrderForm({ employeeId, onDone, onCancel }: { employeeId: string; onDon
       await api.post(`/api/v1/employees/${employeeId}/history/`, {
         ...form, grade: form.grade ? Number(form.grade) : null,
       })
+      noteHistory.remember(form.note)
       onDone()
     } catch (e: any) {
       const d = e.response?.data
@@ -130,16 +139,16 @@ function OrderForm({ employeeId, onDone, onCancel }: { employeeId: string; onDon
           </select>
         </label>
         <label className="text-xs text-gray-600">部署
-          <input value={form.department} onChange={(e) => set('department', e.target.value)} className={input} />
+          <SuggestInput value={form.department} onChange={(v) => set('department', v)} suggestions={vocab.departments} placeholder="変更なし" inputClassName={input} />
         </label>
         <label className="text-xs text-gray-600">役職
-          <input value={form.position} onChange={(e) => set('position', e.target.value)} className={input} />
+          <SuggestInput value={form.position} onChange={(v) => set('position', v)} suggestions={positionSuggestions} placeholder="変更なし" inputClassName={input} />
         </label>
         <label className="text-xs text-gray-600">等級
           <input type="number" min={1} value={form.grade} onChange={(e) => set('grade', e.target.value)} className={input} />
         </label>
         <label className="text-xs text-gray-600">発令内容・理由
-          <input value={form.note} onChange={(e) => set('note', e.target.value)} className={input} />
+          <SuggestInput value={form.note} onChange={(v) => set('note', v)} historyKey="employment-order-note" suggestions={['昇格', '昇給', '異動', '配置転換', '出向', '雇用形態の変更', '役職任命', '役職解任']} inputClassName={input} />
         </label>
       </div>
       <div className="flex gap-2">

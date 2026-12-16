@@ -66,6 +66,21 @@ class TestEmployeeListAPI:
         results = res.data.get('results', res.data)
         assert len(results) >= 2
 
+    def test_list_includes_kana_for_autocomplete(self, auth_client):
+        """社員選択の入力補完で読み（フリガナ）でも探せるよう、一覧にフリガナを含める"""
+        EmployeeFactory(last_name_kana='サトウ', first_name_kana='ハナコ')
+        res = auth_client.get(BASE + '?for_project=true&page_size=100')
+        results = res.data.get('results', res.data)
+        row = next(r for r in results if r['last_name_kana'] == 'サトウ')
+        assert row['first_name_kana'] == 'ハナコ'
+
+    def test_page_size_param_returns_more_than_default(self, auth_client):
+        """画面側は page_size=100 で全件取得する（既定の 20 件で切れないこと）"""
+        for _ in range(21):
+            EmployeeFactory()
+        res = auth_client.get(BASE + '?for_project=true&page_size=100')
+        assert len(res.data['results']) >= 22
+
 
 @pytest.mark.django_db
 class TestEmployeeDetailAPI:

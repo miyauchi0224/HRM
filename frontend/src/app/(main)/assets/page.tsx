@@ -4,6 +4,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Package, Plus, ArrowRightLeft, Upload, Download } from 'lucide-react'
+import { EmployeePicker } from '@/components/form/EmployeePicker'
+import { SuggestInput, SuggestionItem } from '@/components/form/SuggestInput'
+import { nextSequenceNumbers } from '@/lib/textMatch'
+
+/** 登録済みの値（重複なし・多い順） */
+function distinct(values: (string | null | undefined)[]) {
+  const m = new Map<string, number>()
+  values.forEach((v) => { const t = v?.trim(); if (t) m.set(t, (m.get(t) ?? 0) + 1) })
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, hint: `${n}件` }))
+}
+
 
 interface Asset {
   id: string; asset_number: string; name: string; category_name: string | null
@@ -19,6 +30,8 @@ const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   maintenance: { label: '修理中', color: 'bg-yellow-100 text-yellow-700' },
   disposed: { label: '廃棄済', color: 'bg-gray-100 text-gray-500' },
 }
+
+const cls = 'w-full border rounded-lg px-3 py-2 text-sm'
 
 export default function AssetsPage() {
   const user = useAuthStore((s) => s.user)
@@ -38,10 +51,17 @@ export default function AssetsPage() {
     queryFn: () => api.get('/api/v1/assets/items/').then((r) => r.data.results ?? r.data),
   })
 
-  const { data: employees = [] } = useQuery({
-    queryKey: ['employees-mini'],
-    queryFn: () => api.get('/api/v1/employees/').then((r) => r.data.results ?? r.data),
-  })
+  // 入力補完の候補（登録済みの資産から作る）
+  const assetNumberSuggestions = nextSequenceNumbers(assets.map((a) => a.asset_number))
+  const nameSuggestions: SuggestionItem<Asset>[] = (() => {
+    const seen = new Set<string>()
+    return assets.filter((a) => a.name && !seen.has(a.name) && seen.add(a.name)).map((a) => ({
+      value: a.name, hint: [a.manufacturer, a.model].filter(Boolean).join(' '), data: a,
+    }))
+  })()
+  const makerSuggestions = distinct(assets.map((a) => a.manufacturer))
+  const modelSuggestions = distinct(assets.filter((a) => !form.manufacturer || a.manufacturer === form.manufacturer).map((a) => a.model))
+  const locationSuggestions = distinct(assets.map((a) => a.location))
 
   const createMut = useMutation({
     mutationFn: (data: any) => api.post('/api/v1/assets/items/', data),
@@ -206,13 +226,19 @@ export default function AssetsPage() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-4">資産登録</h2>
             <div className="grid grid-cols-2 gap-3">
-              <input className="border rounded-lg px-3 py-2 text-sm" placeholder="資産番号 *" value={form.asset_number} onChange={(e) => setForm({ ...form, asset_number: e.target.value })} />
-              <input className="border rounded-lg px-3 py-2 text-sm" placeholder="資産名 *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              <input className="border rounded-lg px-3 py-2 text-sm" placeholder="型番" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
-              <input className="border rounded-lg px-3 py-2 text-sm" placeholder="メーカー" value={form.manufacturer} onChange={(e) => setForm({ ...form, manufacturer: e.target.value })} />
+              <SuggestInput inputClassName={cls} placeholder="資産番号 *" value={form.asset_number} suggestions={assetNumberSuggestions} onChange={(v) => setForm({ ...form, asset_number: v })} />
+              <SuggestInput<Asset>
+                inputClassName={cls} placeholder="資産名 *" value={form.name} suggestions={nameSuggestions}
+                onChange={(v) => setForm({ ...form, name: v })}
+                onSelect={(it) => it.data && setForm((f) => ({
+                  ...f, model: f.model || it.data!.model, manufacturer: f.manufacturer || it.data!.manufacturer,
+                }))}
+              />
+              <SuggestInput inputClassName={cls} placeholder="型番" value={form.model} suggestions={modelSuggestions} onChange={(v) => setForm({ ...form, model: v })} />
+              <SuggestInput inputClassName={cls} placeholder="メーカー" value={form.manufacturer} suggestions={makerSuggestions} onChange={(v) => setForm({ ...form, manufacturer: v })} />
               <input className="border rounded-lg px-3 py-2 text-sm" placeholder="シリアル番号" value={form.serial_number} onChange={(e) => setForm({ ...form, serial_number: e.target.value })} />
               <input type="number" className="border rounded-lg px-3 py-2 text-sm" placeholder="購入金額（円）" value={form.purchase_price} onChange={(e) => setForm({ ...form, purchase_price: e.target.value })} />
-              <input className="border rounded-lg px-3 py-2 text-sm col-span-2" placeholder="保管場所" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
+              <SuggestInput className="col-span-2" inputClassName={cls} placeholder="保管場所" value={form.location} suggestions={locationSuggestions} onChange={(v) => setForm({ ...form, location: v })} />
               <textarea className="border rounded-lg px-3 py-2 text-sm col-span-2 resize-none h-16" placeholder="備考" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
             </div>
             <div className="flex gap-3 mt-4">
@@ -233,16 +259,7 @@ export default function AssetsPage() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-1">貸出: {assignTarget.name}</h2>
             <p className="text-sm text-gray-500 mb-4">貸出先の社員を選択してください</p>
-            <select
-              className="w-full border rounded-lg px-3 py-2 text-sm mb-4"
-              value={empId}
-              onChange={(e) => setEmpId(e.target.value)}
-            >
-              <option value="">社員を選択</option>
-              {employees.map((e: any) => (
-                <option key={e.id} value={e.id}>{e.full_name}</option>
-              ))}
-            </select>
+            <EmployeePicker className="mb-4" value={empId} onChange={(v) => setEmpId(v)} />
             <div className="flex gap-3">
               <button onClick={() => setAssignTarget(null)} className="flex-1 border text-gray-700 py-2 rounded-lg text-sm">キャンセル</button>
               <button

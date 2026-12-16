@@ -1,13 +1,13 @@
 'use client'
 import { toast } from '@/lib/toast'
 import { useState, useRef } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { useRouter } from 'next/navigation'
 import { Calculator, Download, Upload, Play, Users } from 'lucide-react'
+import { EmployeePicker } from '@/components/form/EmployeePicker'
 
-interface Employee { id: string; employee_number: string; full_name: string; department: string }
 interface CalcResult { employee_number: string; employee_id: string; year: number; month: number; net_salary: number }
 
 export default function SalaryManagePage() {
@@ -33,10 +33,6 @@ export default function SalaryManagePage() {
   const [uploadResult, setUploadResult] = useState<any>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: ['employees-list'],
-    queryFn: () => api.get('/api/v1/employees/').then((r) => r.data.results ?? r.data),
-  })
 
   // ===== 給与計算（自動算出）=====
   const runCalc = async () => {
@@ -127,18 +123,7 @@ export default function SalaryManagePage() {
             <label className="text-xs font-medium text-gray-600 block mb-1">
               対象社員（空欄 = 全員）
             </label>
-            <select
-              value={empId}
-              onChange={(e) => setEmpId(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-            >
-              <option value="">全員</option>
-              {employees.map((emp) => (
-                <option key={emp.id} value={emp.id}>
-                  [{emp.employee_number}] {emp.full_name}（{emp.department}）
-                </option>
-              ))}
-            </select>
+            <EmployeePicker value={empId} onChange={(v) => setEmpId(v)} emptyLabel="全員" includeRetired />
           </div>
           <button
             onClick={runCalc}

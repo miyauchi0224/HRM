@@ -5,7 +5,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import EmploymentHistorySection from './EmploymentHistorySection'
+import { fetchAllEmployees, useOrgVocabulary, employeeSearchFields, POSITION_OPTIONS } from '@/lib/employees'
+import { filterAndRank } from '@/lib/textMatch'
+import { SuggestInput } from '@/components/form/SuggestInput'
 import { Users, Plus, Search, X, Pencil, Check, Trash2, PhoneCall, AlertCircle, Camera, Upload, Download } from 'lucide-react'
+import { localDate } from '@/lib/date'
 
 interface EmergencyContact {
   id: string
@@ -51,9 +55,6 @@ interface Employee {
 const EMPLOYMENT_LABEL: Record<string, string> = {
   full_time: '正社員', part_time: 'パート', contract: '契約社員', dispatch: '派遣社員',
 }
-const POSITION_OPTIONS = [
-  '社員', '主任', '係長', '次長', '課長', '部長', '取締役', '副社長', '社長',
-]
 const GENDER_LABEL: Record<string, string> = { male: '男性', female: '女性', other: 'その他' }
 const ROLE_OPTIONS = [
   { value: 'employee',   label: '社員' },
@@ -76,7 +77,8 @@ export default function EmployeesPage() {
 
   const { data: employees = [], isLoading } = useQuery<Employee[]>({
     queryKey: ['employees'],
-    queryFn: () => api.get('/api/v1/employees/').then((r) => r.data.results ?? r.data),
+    // 1 ページ 20 件の制限で 21 人目以降が出ないため、全ページを取得する
+    queryFn: () => fetchAllEmployees(false) as Promise<Employee[]>,
   })
 
   // 詳細取得
@@ -86,10 +88,8 @@ export default function EmployeesPage() {
     enabled: !!selected,
   })
 
-  const filtered = employees.filter((e) =>
-    [e.full_name, e.department, e.position, e.employee_number]
-      .some((v) => v?.toLowerCase().includes(search.toLowerCase()))
-  )
+  // ひらがな・カタカナ、全角・半角を区別しない。空白区切りで複数語の絞り込み（例: 開発 さとう）
+  const filtered = filterAndRank(employees, search, (e) => employeeSearchFields(e as any))
 
   return (
     <div>
@@ -124,7 +124,7 @@ export default function EmployeesPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="氏名・部署・社員番号で検索"
+              placeholder="氏名・フリガナ・部署・社員番号で検索"
               className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm"
             />
             {search && (
@@ -193,14 +193,14 @@ export default function EmployeesPage() {
       {showNew && (
         <NewEmployeeModal
           onClose={() => setShowNew(false)}
-          onSaved={() => { setShowNew(false); qc.invalidateQueries({ queryKey: ['employees'] }) }}
+          onSaved={() => { setShowNew(false); qc.invalidateQueries({ queryKey: ['employees'] }); qc.invalidateQueries({ queryKey: ['employee-options'] }) }}
         />
       )}
 
       {showImport && (
         <CsvImportModal
           onClose={() => setShowImport(false)}
-          onImported={() => qc.invalidateQueries({ queryKey: ['employees'] })}
+          onImported={() => { qc.invalidateQueries({ queryKey: ['employees'] }); qc.invalidateQueries({ queryKey: ['employee-options'] }) }}
         />
       )}
     </div>
@@ -225,6 +225,7 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
       })
       qc.invalidateQueries({ queryKey: ['employee', emp.id] })
       qc.invalidateQueries({ queryKey: ['employees'] })
+      qc.invalidateQueries({ queryKey: ['employee-options'] })
     } catch {
       toast.error('アップロードに失敗しました')
     } finally {
@@ -875,6 +876,8 @@ function NewEmployeeModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
   const [roles, setRoles] = useState<string[]>(['employee'])
   const [gender, setGender] = useState('male')
   const [position, setPosition] = useState('')
+  const [department, setDepartment] = useState('')
+  const vocab = useOrgVocabulary()
   const [employmentType, setEmploymentType] = useState('full_time')
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState<{ email: string | null; temp_password: string | null } | null>(null)
@@ -1015,7 +1018,7 @@ function NewEmployeeModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
           {/* 所属情報 */}
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">所属</p>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={`部署 ${isCustomer ? '' : '*'}`}><input name="department" placeholder="開発部" className={cls} /></Field>
+            <Field label={`部署 ${isCustomer ? '' : '*'}`}><SuggestInput name="department" value={department} onChange={setDepartment} suggestions={vocab.departments} placeholder="開発部" inputClassName={cls} /></Field>
             <Field label={`役職 ${isCustomer ? '' : '*'}`}>
               <select value={position} onChange={(e) => setPosition(e.target.value)} className={cls}>
                 <option value="">選択してください</option>
@@ -1026,7 +1029,7 @@ function NewEmployeeModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
               <input name="grade" type="number" min={1} max={10} defaultValue={1} className={cls} />
             </Field>
             <Field label={`入社日 ${isCustomer ? '' : '*'}`}>
-              <input name="hire_date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} className={cls} />
+              <input name="hire_date" type="date" defaultValue={localDate()} className={cls} />
             </Field>
           </div>
         </form>

@@ -53,6 +53,7 @@ class EmployeeListSerializer(serializers.ModelSerializer):
     class Meta:
         model  = Employee
         fields = ['id', 'employee_number', 'last_name', 'first_name',
+                  'last_name_kana', 'first_name_kana',
                   'department', 'position', 'grade', 'hire_date', 'retire_date', 'avatar']
 
     def to_representation(self, instance):
