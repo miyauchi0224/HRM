@@ -7,6 +7,7 @@ import { useAuthStore } from '@/lib/store'
 import { useRouter } from 'next/navigation'
 import { Calculator, Download, Upload, Play, Users } from 'lucide-react'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
+import HelpTip from '@/components/HelpTip'
 
 interface CalcResult { employee_number: string; employee_id: string; year: number; month: number; net_salary: number }
 
@@ -93,7 +94,7 @@ export default function SalaryManagePage() {
           <Play size={16} className="text-green-600" /> 自動給与計算
         </h2>
         <p className="text-xs text-gray-400 mb-4">
-          勤怠記録・等級・手当マスタをもとに給与を自動計算します。既存の明細は上書きされます。
+          勤怠記録・等級・手当マスタをもとに給与を自動計算します。下書きの明細は上書きし、確定済みの明細は再計算しません。
         </p>
 
         <div className="flex flex-wrap gap-4 items-end">
@@ -121,13 +122,14 @@ export default function SalaryManagePage() {
           </div>
           <div className="flex-1 min-w-40">
             <label className="text-xs font-medium text-gray-600 block mb-1">
-              対象社員（空欄 = 全員）
+              対象社員（空欄 = 全員）<HelpTip text={'「全員」のときは、計算する月より前に退職した人を除いて計算します。\n退職した月の給与を計算できるよう、退職者も選べます。'} />
             </label>
             <EmployeePicker value={empId} onChange={(v) => setEmpId(v)} emptyLabel="全員" includeRetired />
           </div>
           <button
             onClick={runCalc}
             disabled={running}
+            data-tip="選んだ年月の給与明細を計算して、下書きとして保存します。確定済みの明細は変わりません"
             className="flex items-center gap-2 px-5 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white text-sm font-medium rounded-lg transition-colors"
           >
             <Play size={15} />

@@ -6,6 +6,7 @@ import api from '@/lib/api'
 import { Award, Plus, AlertTriangle, Upload, Download, X, Image as ImageIcon } from 'lucide-react'
 import { SuggestInput, SuggestionItem } from '@/components/form/SuggestInput'
 import { SKILL_PRESETS, SkillPreset, DEFAULT_SKILL_LEVELS, findSkillPreset } from '@/lib/skillCatalog'
+import HelpTip from '@/components/HelpTip'
 
 interface Skill {
   id: string
@@ -299,7 +300,7 @@ function NewSkillModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="font-bold text-gray-800">スキル・資格を追加</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl">×</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl" aria-label="閉じる" data-tip="閉じる">×</button>
         </div>
         <div className="p-6 space-y-4">
           <div>
@@ -338,7 +339,7 @@ function NewSkillModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-700 block mb-1">有効期限</label>
+              <label className="text-sm font-medium text-gray-700 block mb-1">有効期限<HelpTip text={'期限のある資格だけ入力します。期限の 90 日前・30 日前・7 日前に通知が届きます。'} /></label>
               <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
             </div>

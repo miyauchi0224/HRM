@@ -6,6 +6,7 @@ import api from '@/lib/api'
 import { AlertTriangle, CalendarCheck, CalendarOff, CheckCircle2, Plus, X } from 'lucide-react'
 import { SuggestionChips, useInputHistory } from '@/components/form/SuggestInput'
 import { localDate } from '@/lib/date'
+import HelpTip from '@/components/HelpTip'
 
 // ===== 型定義 =====
 interface LeaveBalance {
@@ -323,13 +324,13 @@ function NewLeaveModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="font-bold text-gray-800">休暇申請</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label="閉じる" data-tip="閉じる">×</button>
         </div>
 
         <div className="p-6 space-y-4">
           {/* 種別 */}
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">休暇種別</label>
+            <label className="text-sm font-medium text-gray-700 block mb-1">休暇種別<HelpTip text={'有給休暇は残り日数の範囲で申請できます（申請中の日数も差し引いて確認します）。\n代休は、休日出勤した日を 1 つ選んで申請します。'} /></label>
             <select
               value={leaveType}
               onChange={(e) => setLeaveType(e.target.value)}
@@ -344,7 +345,7 @@ function NewLeaveModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
           {/* 代休の元になる休日出勤 */}
           {isCompensatory && (
             <div>
-              <label className="text-sm font-medium text-gray-700 block mb-1">休日出勤日</label>
+              <label className="text-sm font-medium text-gray-700 block mb-1">休日出勤日<HelpTip text={'代休の元になる休日出勤です。まだ代休に使っていない、期限内のものだけが表示されます。'} /></label>
               {holidayWorks.length === 0 ? (
                 <p className="text-sm text-gray-400">代休を取得できる休日出勤がありません</p>
               ) : (
@@ -391,7 +392,7 @@ function NewLeaveModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
           {/* 日数 */}
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">
-              日数 <span className="text-xs text-gray-400">（半日の場合は 0.5）</span>
+              日数 <span className="text-xs text-gray-400">（半日の場合は 0.5）</span><HelpTip text={'開始日と終了日を選ぶと自動で入ります（土日も数えます）。休日を除く場合は手で直してください。\n申請期間の日数より多くはできません。'} />
             </label>
             <input
               type="number"

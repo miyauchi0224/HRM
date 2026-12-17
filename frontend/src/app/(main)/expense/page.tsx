@@ -7,6 +7,7 @@ import { useAuthStore } from '@/lib/store'
 import { Receipt, Plus, X, Upload, Download, Paperclip, Image as ImageIcon, File, History } from 'lucide-react'
 import { SuggestionChips } from '@/components/form/SuggestInput'
 import { localDate } from '@/lib/date'
+import HelpTip from '@/components/HelpTip'
 
 interface AccountItem { id: string; code: string; name: string; category: string }
 
@@ -390,7 +391,7 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="font-bold text-gray-800">経費申請</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl">×</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl" aria-label="閉じる" data-tip="閉じる">×</button>
         </div>
         <div className="p-6 space-y-4">
           {recentSets.length > 0 && (
@@ -413,7 +414,7 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           </div>
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">勘定科目</label>
+            <label className="text-sm font-medium text-gray-700 block mb-1">勘定科目<HelpTip text={'経費の種類です（旅費交通費・会議費など）。迷ったら経理に確認してください。\n上の「前回と同じ内容で入力」を押すと、過去の申請と同じ科目・金額・説明が入ります。'} /></label>
             <select value={accountId} onChange={(e) => setAccount(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
               <option value="">選択してください</option>
@@ -421,7 +422,7 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
             </select>
           </div>
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">金額（円）</label>
+            <label className="text-sm font-medium text-gray-700 block mb-1">金額（円）<HelpTip text={'税込の金額を入力します。領収書は申請後に一覧の「添付」から付けられます。'} /></label>
             <input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)}
               placeholder="例: 5000"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />

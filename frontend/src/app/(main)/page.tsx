@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import CalendarPanel from './components/CalendarPanel'
+import HelpTip from '@/components/HelpTip'
 import { localDate } from '@/lib/date'
 
 export default function DashboardPage() {
@@ -131,6 +132,7 @@ export default function DashboardPage() {
               <button
                 onClick={() => clockInMut.mutate()}
                 disabled={clockInMut.isPending}
+                data-tip="今の時刻で出勤を記録します。位置情報の利用を許可している場合は、打刻した場所も記録します"
                 className="flex items-center gap-2 px-5 py-2.5 bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white text-sm font-semibold rounded-lg transition-colors"
               >
                 <Play size={15} /> {clockInMut.isPending ? '打刻中...' : '出勤'}
@@ -140,6 +142,7 @@ export default function DashboardPage() {
               <button
                 onClick={() => clockOutMut.mutate()}
                 disabled={clockOutMut.isPending}
+                data-tip="今の時刻で退勤を記録します。打刻を間違えたときは「出退勤管理」で修正できます"
                 className="flex items-center gap-2 px-5 py-2.5 bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white text-sm font-semibold rounded-lg transition-colors"
               >
                 <Square size={15} /> {clockOutMut.isPending ? '打刻中...' : '退勤'}
@@ -163,6 +166,7 @@ export default function DashboardPage() {
           <KpiCard
             icon={<Bell className="text-yellow-500" size={20} />}
             label="未読の通知"
+            help="まだ開いていない通知の件数です。クリックすると通知の一覧を開きます。"
             value={notifications ? `${notifications.unread_count}件` : '—'}
             href="/notifications"
           />
@@ -172,6 +176,7 @@ export default function DashboardPage() {
           <KpiCard
             icon={<Clock className="text-blue-500" size={20} />}
             label="今月の労働時間"
+            help={'今月、退勤まで打刻した日の実労働時間の合計です（休憩を除く）。\n今日の勤務中の時間は、退勤すると加わります。'}
             value={summary ? `${Math.floor(summary.total_work_minutes / 60)}時間` : '—'}
             sub={summary ? `出勤 ${summary.total_work_days}日` : ''}
             href="/attendance"
@@ -180,6 +185,7 @@ export default function DashboardPage() {
           <KpiCard
             icon={<Calendar className="text-green-500" size={20} />}
             label="有給の残り"
+            help={'今年度（4月始まり）に使える有給の日数です。前年度から繰り越した日数を含みます。\n承認された日数だけを引いているので、申請中の分はまだ引かれていません。'}
             value={latestBalance ? `${Number(latestBalance.remaining_days)}日` : '—'}
             sub={latestBalance ? `${latestBalance.fiscal_year}年度` : '付与はまだありません'}
             href="/leave"
@@ -187,6 +193,7 @@ export default function DashboardPage() {
           <KpiCard
             icon={<Bell className="text-yellow-500" size={20} />}
             label="未読の通知"
+            help="まだ開いていない通知の件数です。クリックすると通知の一覧を開きます。"
             value={notifications ? `${notifications.unread_count}件` : '—'}
             href="/notifications"
           />
@@ -364,13 +371,15 @@ export default function DashboardPage() {
   )
 }
 
-function KpiCard({ icon, label, value, sub, href }: {
+function KpiCard({ icon, label, value, sub, href, help }: {
   icon: React.ReactNode; label: string; value: string; sub?: string; href?: string
+  /** 項目名の横の「?」に出す説明 */
+  help?: string
 }) {
   const content = (
     <div className={`h-full bg-white rounded-xl border border-gray-200 p-4 transition-shadow ${href ? 'hover:shadow-md' : ''}`}>
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs text-gray-500">{label}</span>
+        <span className="text-xs text-gray-500">{label}{help && <HelpTip text={help} size={12} />}</span>
         {icon}
       </div>
       <p className="text-2xl font-bold text-gray-800">{value}</p>
@@ -380,6 +389,13 @@ function KpiCard({ icon, label, value, sub, href }: {
   if (href) return <Link href={href} className="block">{content}</Link>
   return content
 }
+
+const OVERTIME_HELP = [
+  '今月の時間外労働の合計です。',
+  '平日は 1 日 8 時間を超えた分、所定休日は働いた時間すべてを数えます（法定休日の労働は別に集計）。',
+  '36協定で、残業は原則「月45時間・年360時間」までと決まっています。',
+  '上限の 8 割（36時間）を超えると黄色、上限を超えると赤で表示します。',
+].join('\n')
 
 /** 今月の残業時間と、36協定の上限（月45時間）までの残り */
 function OvertimeCard({ minutes }: { minutes?: number }) {
@@ -396,7 +412,7 @@ function OvertimeCard({ minutes }: { minutes?: number }) {
     <Link href="/attendance" className="block">
       <div className={`h-full rounded-xl border p-4 hover:shadow-md transition-shadow ${box}`}>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-gray-500">今月の残業</span>
+          <span className="text-xs text-gray-500">今月の残業<HelpTip size={12} text={OVERTIME_HELP} /></span>
           <span className="text-[11px] text-gray-400">上限 45時間</span>
         </div>
         <p className={`text-2xl font-bold ${level === 'danger' ? 'text-red-600' : 'text-gray-800'}`}>

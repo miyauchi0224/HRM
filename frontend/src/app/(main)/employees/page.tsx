@@ -10,6 +10,7 @@ import { filterAndRank } from '@/lib/textMatch'
 import { SuggestInput } from '@/components/form/SuggestInput'
 import { Users, Plus, Search, X, Pencil, Check, Trash2, PhoneCall, AlertCircle, Camera, Upload, Download } from 'lucide-react'
 import { localDate } from '@/lib/date'
+import HelpTip from '@/components/HelpTip'
 
 interface EmergencyContact {
   id: string
@@ -679,10 +680,21 @@ function WorkplaceSection({ emp, canEdit, onSaved }: { emp: Employee; canEdit: b
 }
 
 // ===== フォーム用の汎用コンポーネント（関数外部に定義することで不要な再マウントを防ぐ）=====
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+const ROLE_HELP = [
+  '社員: 基本機能（勤怠・休暇・経費・目標など）',
+  '管理職: 部下の申請の承認、社員情報の閲覧',
+  '人事: 社員の登録・異動、労務・採用などの管理',
+  '労務: 有給 5 日取得や健康診断などの労務管理',
+  '経理: 経費の承認、給与計算',
+  '顧客: 社外の取引先向け。イントラと通知など一部の画面だけ使えます',
+  '管理者: すべての機能と管理サイト',
+  '複数選んだ場合は、先頭のロールでメニューが決まります。',
+].join('\n')
+
+function Field({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="text-xs font-medium text-gray-600 block mb-1">{label}</label>
+      <label className="text-xs font-medium text-gray-600 block mb-1">{label}{help && <HelpTip text={help} size={12} />}</label>
       {children}
     </div>
   )
@@ -772,7 +784,7 @@ function CsvImportModal({ onClose, onImported }: { onClose: () => void; onImport
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="font-bold text-gray-800">社員 CSV一括登録</h2>
-          <button onClick={close} className="text-gray-400 hover:text-gray-600 text-xl">×</button>
+          <button onClick={close} className="text-gray-400 hover:text-gray-600 text-xl" aria-label="閉じる" data-tip="閉じる">×</button>
         </div>
 
         <div className="p-6 overflow-y-auto space-y-5">
@@ -958,7 +970,7 @@ function NewEmployeeModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="font-bold text-gray-800">新規社員登録</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl">×</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl" aria-label="閉じる" data-tip="閉じる">×</button>
         </div>
 
         <form ref={formRef} className="overflow-y-auto p-6 space-y-4" onSubmit={(e) => e.preventDefault()}>
@@ -968,7 +980,7 @@ function NewEmployeeModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
             <Field label={`メールアドレス ${isCustomer ? '' : '*'}`}>
               <input name="email" type="email" placeholder="example@company.com" autoFocus className={cls} />
             </Field>
-            <Field label="ロール（複数選択可） *">
+            <Field label="ロール（複数選択可） *" help={ROLE_HELP}>
               <div className="grid grid-cols-3 gap-2">
                 {ROLE_OPTIONS.map(opt => (
                   <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
@@ -1007,7 +1019,7 @@ function NewEmployeeModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
             <Field label={`名 ${isCustomer ? '' : '*'}`}><input name="first_name" placeholder="太郎" className={cls} /></Field>
             <Field label={`姓（カナ）${isCustomer ? '' : '*'}`}><input name="last_name_kana" placeholder="ヤマダ" className={cls} /></Field>
             <Field label={`名（カナ）${isCustomer ? '' : '*'}`}><input name="first_name_kana" placeholder="タロウ" className={cls} /></Field>
-            <Field label={`生年月日 ${isCustomer ? '' : '*'}`}><input name="birth_date" type="date" className={cls} /></Field>
+            <Field label={`生年月日 ${isCustomer ? '' : '*'}`} help={'初期パスワードになります（例: 1990/04/01 → 19900401）。\n本人は初回ログイン時にパスワードの変更を求められます。'}><input name="birth_date" type="date" className={cls} /></Field>
             <Field label="性別">
               <select value={gender} onChange={(e) => setGender(e.target.value)} className={cls}>
                 {Object.entries(GENDER_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -1025,7 +1037,7 @@ function NewEmployeeModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
                 {POSITION_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </Field>
-            <Field label="等級">
+            <Field label="等級" help={'給与マスタの等級です。給与計算では、この等級の基本給を使います。'}>
               <input name="grade" type="number" min={1} max={10} defaultValue={1} className={cls} />
             </Field>
             <Field label={`入社日 ${isCustomer ? '' : '*'}`}>

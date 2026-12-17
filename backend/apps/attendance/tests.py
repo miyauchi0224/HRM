@@ -214,3 +214,42 @@ class TestAttendanceRecordAPI:
         AttendanceRecordFactory(employee=employee_user)
         res = auth_client.get(ATT_BASE + 'summary/?year_month=2026-04')
         assert res.status_code in (status.HTTP_200_OK, status.HTTP_404_NOT_FOUND)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ▌ 勤怠アップロード（対象社員の指定）
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _csv_file(name='att.csv'):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    body = '日付,曜日,出勤時刻,退勤時刻,休憩(分),労働時間(分),残業時間(分),プロジェクト,備考\n' \
+           '2026-12-01,火,09:00,18:00,60,480,0,,\n'
+    return SimpleUploadedFile(name, body.encode('utf-8-sig'), content_type='text/csv')
+
+
+@pytest.mark.django_db
+class TestAttendanceUploadTarget:
+    def test_manager_uploads_for_other_employee(self, manager_client):
+        from apps.attendance.models import AttendanceRecord
+        target = EmployeeFactory()
+        res = manager_client.post(ATT_BASE + 'upload/', {'file': _csv_file(), 'employee_id': str(target.id)},
+                                  format='multipart')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert AttendanceRecord.objects.filter(employee=target, date='2026-12-01').exists()
+
+    def test_employee_cannot_upload_for_others(self, auth_client, employee_user):
+        from apps.attendance.models import AttendanceRecord
+        other = EmployeeFactory()
+        res = auth_client.post(ATT_BASE + 'upload/', {'file': _csv_file(), 'employee_id': str(other.id)},
+                               format='multipart')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert not AttendanceRecord.objects.filter(employee=other).exists()
+        assert AttendanceRecord.objects.filter(employee=employee_user).exists()
+
+    def test_account_without_employee_gets_clear_message(self, api_client):
+        from conftest import UserFactory
+        admin = UserFactory(role='admin')
+        api_client.force_authenticate(user=admin)
+        res = api_client.post(ATT_BASE + 'upload/', {'file': _csv_file()}, format='multipart')
+        assert res.status_code == status.HTTP_404_NOT_FOUND
+        assert '対象社員を選んでください' in res.data['error']

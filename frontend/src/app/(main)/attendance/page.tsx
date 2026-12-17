@@ -7,6 +7,7 @@ import api from '@/lib/api'
 import { getPunchLocation } from '@/lib/geo'
 import { useAuthStore } from '@/lib/store'
 import { EmployeePicker, EmployeeMultiPicker } from '@/components/form/EmployeePicker'
+import { useEmployeeOptions } from '@/lib/employees'
 import { SuggestInput } from '@/components/form/SuggestInput'
 import { nextSequenceNumbers } from '@/lib/textMatch'
 import {
@@ -16,6 +17,7 @@ import {
   GanttChartSquare, CheckCircle2, Circle,
 } from 'lucide-react'
 import { localDate, localMonth } from '@/lib/date'
+import HelpTip from '@/components/HelpTip'
 
 type AttendanceStatus = 'not_started' | 'working' | 'break' | 'done'
 type Tab = 'clock' | 'export' | 'upload' | 'projects' | 'overtime36' | 'gantt'
@@ -64,6 +66,8 @@ export default function AttendancePage() {
   const qc = useQueryClient()
   const user = useAuthStore((s) => s.user)
   const isManager = user?.role && ['supervisor', 'manager', 'hr', 'accounting', 'admin'].includes(user.role)
+  // 他の社員の勤怠を代わりに取り込めるのは管理職以上（バックエンドの is_manager と同じ。supervisor は含まない）
+  const canPickEmployee = !!user?.role && ['manager', 'hr', 'accounting', 'admin'].includes(user.role)
   const [breakMinutes, setBreakMinutes] = useState(60)
   // 表示中のタブは URL（?tab=）に持たせる。メニューの「36協定状況」から直接開け、再読み込みしても戻らない
   const router       = useRouter()
@@ -582,7 +586,7 @@ export default function AttendancePage() {
 
       {/* === タブ: アップロード === */}
       {activeTab === 'upload' && (
-        <UploadPanel onSuccess={() => {
+        <UploadPanel canPickEmployee={canPickEmployee} onSuccess={() => {
           qc.invalidateQueries({ queryKey: ['attendance'] })
           setActiveTab('clock')
         }} />
@@ -723,8 +727,29 @@ function ExportPanel() {
 }
 
 // ===== アップロードパネル =====
-function UploadPanel({ onSuccess }: { onSuccess: () => void }) {
-  const [file, setFile]       = useState<File | null>(null)
+/** 「OC作業表（宮内）2026年度.xlsx」のような名前から括弧内の氏名を取り出す */
+function nameFromFilename(name: string): string | null {
+  const m = name.match(/[（(]([^）)]+)[）)]/)
+  const n = m?.[1]?.replace(/\s/g, '')
+  return n && n !== '名前' ? n : null
+}
+
+function UploadPanel({ onSuccess, canPickEmployee }: { onSuccess: () => void; canPickEmployee: boolean }) {
+  const [file, setFileRaw]    = useState<File | null>(null)
+  // 空 = 自分の勤怠として登録
+  const [employeeId, setEmployeeId] = useState('')
+  const { data: employees = [] } = useEmployeeOptions({ enabled: canPickEmployee })
+  const setFile = (f: File | null) => {
+    setFileRaw(f)
+    // ファイル名の氏名から対象社員を自動で選ぶ（1人に絞れたときだけ）
+    if (!f || !canPickEmployee) return
+    const n = nameFromFilename(f.name)
+    if (!n) return
+    const hits = employees.filter((e) =>
+      e.is_active !== false &&
+      [e.last_name, `${e.last_name}${e.first_name}`, e.full_name.replace(/\s/g, '')].includes(n))
+    if (hits.length === 1) setEmployeeId(hits[0].id)
+  }
   const [result, setResult]   = useState<{ created: number; updated: number; errors: string[] } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState<string | null>(null)
@@ -738,6 +763,7 @@ function UploadPanel({ onSuccess }: { onSuccess: () => void }) {
 
     const form = new FormData()
     form.append('file', file)
+    if (employeeId) form.append('employee_id', employeeId)
 
     try {
       const res = await api.post('/api/v1/attendance/upload/', form, {
@@ -775,6 +801,16 @@ function UploadPanel({ onSuccess }: { onSuccess: () => void }) {
             列順 — 日付, 曜日, 出勤時刻, 退勤時刻, 休憩(分), 労働時間(分), 残業時間(分), プロジェクト, 備考
           </p>
         </div>
+
+        {canPickEmployee && (
+          <div className="mb-4">
+            <label className="flex items-center gap-1 text-xs font-medium text-gray-600 mb-1">
+              対象社員
+              <HelpTip text={'誰の勤怠として登録するかを選びます。\n未選択なら自分の勤怠になります。\nファイル名の（ ）内の氏名から自動で選びます。'} />
+            </label>
+            <EmployeePicker value={employeeId} onChange={(v) => setEmployeeId(v)} emptyLabel="自分" />
+          </div>
+        )}
 
         <div
           className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center mb-4 cursor-pointer hover:border-blue-400 transition-colors"
@@ -1075,7 +1111,7 @@ function NewProjectModal({
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm">
         <div className="flex items-center justify-between p-5 border-b border-gray-100">
           <h2 className="font-bold text-gray-800">プロジェクトを追加</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl">×</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl" aria-label="閉じる" data-tip="閉じる">×</button>
         </div>
         <div className="p-5 space-y-4">
           <div>
@@ -1102,7 +1138,7 @@ function NewProjectModal({
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">
-              主管理者 <span className="text-red-500">*</span>
+              主管理者 <span className="text-red-500">*</span><HelpTip text={'プロジェクトの責任者です。従管理者は補佐役です。\n主・従は表示上の区別で、システムで操作できる内容は同じです。'} />
             </label>
             <EmployeeMultiPicker forProject value={primaryManagers} onChange={setPrimaryManagers} exclude={secondaryManagers} />
           </div>

@@ -348,7 +348,8 @@ export default function ChatPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() }
+                      // 日本語入力の変換確定の Enter では送信しない
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); handleSend() }
                     }}
                   />
                   <button
@@ -363,6 +364,8 @@ export default function ChatPage() {
                 <button
                   onClick={handleSend}
                   disabled={!message.trim() && files.length === 0}
+                  aria-label="送信"
+                  data-tip="送信（Enter）。改行は Shift+Enter"
                   className="bg-indigo-600 text-white p-2.5 rounded-xl hover:bg-indigo-700 disabled:opacity-40 shrink-0"
                 >
                   <Send size={18} />

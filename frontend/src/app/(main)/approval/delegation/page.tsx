@@ -9,6 +9,7 @@ import { useEmployeeOptions } from '@/lib/employees'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
 import { SuggestInput, useInputHistory } from '@/components/form/SuggestInput'
 import { localDate } from '@/lib/date'
+import HelpTip from '@/components/HelpTip'
 
 interface Delegation {
   id: string
@@ -154,11 +155,11 @@ function NewDelegationModal({ onClose, onSaved }: { onClose: () => void; onSaved
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="font-bold text-gray-800">代理人を設定</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label="閉じる" data-tip="閉じる">×</button>
         </div>
         <div className="p-6 space-y-4">
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">代理人</label>
+            <label className="text-sm font-medium text-gray-700 block mb-1">代理人<HelpTip text={'期間中、あなたの代わりに休暇・経費・打刻修正・電子稟議を承認できる人です。\n代理人には承認依頼の通知も届きます。'} /></label>
             <EmployeePicker value={delegate} onChange={(v) => setDelegate(v)} employees={employees} />
           </div>
           <div className="grid grid-cols-2 gap-3">

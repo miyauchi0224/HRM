@@ -23,6 +23,7 @@ import {
   Download, Upload, Users, Calendar,
 } from 'lucide-react'
 import { localDate } from '@/lib/date'
+import HelpTip from '@/components/HelpTip'
 
 // ─── 型定義 ────────────────────────────────────────────────────────────────
 
@@ -731,7 +732,7 @@ function ProjectForm({
 
       {/* 主管理者・従管理者（氏名などで検索して追加） */}
       <div>
-        <label className="text-xs text-gray-500 block mb-1">主管理者（複数選択可）</label>
+        <label className="text-xs text-gray-500 block mb-1">主管理者（複数選択可）<HelpTip text={'プロジェクトの責任者です。従管理者は補佐役です。\n主・従は表示上の区別で、システムで操作できる内容は同じです。'} /></label>
         <EmployeeMultiPicker
           forProject size="sm"
           value={form.primary_manager_ids}

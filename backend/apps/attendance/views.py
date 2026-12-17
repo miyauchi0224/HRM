@@ -496,7 +496,12 @@ class AttendanceViewSet(SoftDeleteViewSetMixin, viewsets.ModelViewSet):
         else:
             employee = getattr(request.user, 'employee', None)
         if not employee:
-            return Response({'error': '社員情報が見つかりません'}, status=status.HTTP_404_NOT_FOUND)
+            if emp_id and request.user.is_manager:
+                msg = '指定した社員が見つかりません'
+            else:
+                msg = ('ログイン中のアカウントに社員情報が紐づいていません。'
+                       + ('対象社員を選んでください' if request.user.is_manager else '管理者に社員登録を依頼してください'))
+            return Response({'error': msg}, status=status.HTTP_404_NOT_FOUND)
 
         # テンプレートを読み込む（ボリュームマウントで /app/template/ に配置済み）
         template_path = os.path.join(os.path.dirname(__file__), '..', '..', 'template', 'OC作業表（名前）2026年度.xlsx')
@@ -775,7 +780,12 @@ class AttendanceViewSet(SoftDeleteViewSetMixin, viewsets.ModelViewSet):
             employee = getattr(request.user, 'employee', None)
 
         if not employee:
-            return Response({'error': '社員情報が見つかりません'}, status=status.HTTP_404_NOT_FOUND)
+            if emp_id and request.user.is_manager:
+                msg = '指定した社員が見つかりません'
+            else:
+                msg = ('ログイン中のアカウントに社員情報が紐づいていません。'
+                       + ('対象社員を選んでください' if request.user.is_manager else '管理者に社員登録を依頼してください'))
+            return Response({'error': msg}, status=status.HTTP_404_NOT_FOUND)
 
         # 時刻パース共通関数
         def parse_time(val):
