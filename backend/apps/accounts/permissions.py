@@ -43,3 +43,14 @@ class IsAccounting(IsAuthenticated):
 
     def has_permission(self, request, view):
         return super().has_permission(request, view) and request.user.is_accounting
+
+
+class IsAdmin(IsAuthenticated):
+    """
+    システム管理者（admin）のみ許可。
+    ログイン履歴・操作ログなど、全社員の行動が見える画面に使用する。
+    """
+    message = 'システム管理者の権限が必要です。'
+
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and request.user.is_admin

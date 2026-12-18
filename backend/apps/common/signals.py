@@ -17,12 +17,15 @@ logger = logging.getLogger(__name__)
 
 
 def _get_current_user():
-    """リクエスト中の現在ユーザを取得（django-crum 使用）"""
-    try:
-        from crum import get_current_user
-        return get_current_user()
-    except ImportError:
-        return None
+    """
+    リクエスト中の現在ユーザを取得。
+
+    RequestLogMiddleware が覚えているリクエストから読む（JWT 認証に対応）。
+    以前は django-crum を想定していたが未インストールで常に None になっていたため、
+    自前のミドルウェアに置き換えた。
+    """
+    from .middleware import get_current_user
+    return get_current_user()
 
 
 @receiver(post_save)
@@ -40,9 +43,13 @@ def log_model_save(sender, instance, created, **kwargs):
     action = AuditLog.Action.CREATE if created else AuditLog.Action.UPDATE
     user = _get_current_user()
 
+    from .middleware import get_current_request
+    from .models import _client_ip
+
     try:
         AuditLog.objects.create(
             user       = user,
+            ip_address = _client_ip(get_current_request()),
             action     = action,
             app_label  = instance._meta.app_label,
             model_name = instance._meta.model_name,

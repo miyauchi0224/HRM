@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import AuditLog
+from .models import AccessLog, AuditLog, LoginLog
 
 
 @admin.register(AuditLog)
@@ -18,3 +18,31 @@ class AuditLogAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+class _ReadOnlyLogAdmin(admin.ModelAdmin):
+    """ログは改ざん防止のため、管理サイトからも追加・変更・削除できないようにする"""
+    ordering = ['-timestamp']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(LoginLog)
+class LoginLogAdmin(_ReadOnlyLogAdmin):
+    list_display  = ['timestamp', 'email', 'event', 'ip_address']
+    list_filter   = ['event']
+    search_fields = ['email', 'ip_address']
+
+
+@admin.register(AccessLog)
+class AccessLogAdmin(_ReadOnlyLogAdmin):
+    list_display  = ['timestamp', 'user', 'method', 'path', 'status_code', 'duration_ms']
+    list_filter   = ['method', 'resource']
+    search_fields = ['user__email', 'path']

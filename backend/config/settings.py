@@ -67,6 +67,8 @@ MIDDLEWARE = [
     # 'simple_history.middleware.HistoryRequestMiddleware',  # pip install django-simple-history 後に有効化
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # 操作者の特定（AuditLog 用）と API 操作ログ（AccessLog）の記録
+    'apps.common.middleware.RequestLogMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'

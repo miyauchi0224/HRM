@@ -31,6 +31,7 @@ urlpatterns = [
     path('api/v1/calendar/',      include('apps.calendar_sync.urls')),
     path('api/v1/compliance/',    include('apps.compliance.urls')),
     path('api/v1/finance/',       include('apps.finance.urls')),
+    path('api/v1/system-logs/',   include('apps.common.urls')),   # 管理者向け: ログイン履歴・操作ログ
     # API ドキュメント
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/',   SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),

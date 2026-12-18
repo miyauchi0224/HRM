@@ -143,3 +143,92 @@ class AuditLog(models.Model):
             changes    = changes or {},
             ip_address = ip,
         )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# システム管理者向けログ（ログイン履歴・API 操作ログ）
+# 物理削除も論理削除もしない「追記専用」のテーブル。SoftDeleteModel は継承しない。
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _client_ip(request):
+    """リクエスト元の IP アドレス。プロキシ経由のときは X-Forwarded-For の先頭を使う。"""
+    if request is None:
+        return None
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    return forwarded.split(',')[0].strip() if forwarded else request.META.get('REMOTE_ADDR')
+
+
+class LoginLog(models.Model):
+    """
+    ログイン履歴 — 「誰が・いつ・どこからログインしたか」を記録する。
+
+    ログイン失敗も残す（不正アクセスの試みに気付けるようにするため）。
+    失敗時はユーザーを特定できないことがあるので、入力されたメールアドレスも別に持つ。
+    """
+    class Event(models.TextChoices):
+        LOGIN  = 'login',  'ログイン成功'
+        FAILED = 'failed', 'ログイン失敗'
+        LOGOUT = 'logout', 'ログアウト'
+
+    id         = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user       = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='login_logs', verbose_name='ユーザー',
+    )
+    email      = models.CharField(max_length=254, blank=True, verbose_name='入力されたメールアドレス')
+    event      = models.CharField(max_length=10, choices=Event.choices, verbose_name='種別')
+    ip_address = models.GenericIPAddressField(null=True, blank=True, verbose_name='IPアドレス')
+    user_agent = models.CharField(max_length=300, blank=True, verbose_name='ブラウザ情報')
+    timestamp  = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='日時')
+
+    class Meta:
+        verbose_name = 'ログイン履歴'
+        ordering     = ['-timestamp']
+        indexes      = [models.Index(fields=['user', 'timestamp'])]
+
+    def __str__(self):
+        return f'[{self.timestamp:%Y-%m-%d %H:%M}] {self.email} {self.get_event_display()}'
+
+    @classmethod
+    def record(cls, *, event, request, user=None, email=''):
+        """ログイン履歴を 1 件記録する。記録の失敗でログイン処理自体を止めない。"""
+        try:
+            cls.objects.create(
+                user=user,
+                email=(email or getattr(user, 'email', ''))[:254],
+                event=event,
+                ip_address=_client_ip(request),
+                user_agent=request.META.get('HTTP_USER_AGENT', '')[:300] if request else '',
+            )
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception('LoginLog の記録に失敗しました')
+
+
+class AccessLog(models.Model):
+    """
+    API 操作ログ — 「誰が・いつ・どの機能に・何をしたか」を API リクエスト単位で記録する。
+
+    AuditLog が「データがどう変わったか」を残すのに対し、こちらは閲覧やダウンロードも含めた
+    「画面で行った操作」を残す。RequestLogMiddleware が自動で書き込む。
+    """
+    id          = models.BigAutoField(primary_key=True)   # 件数が多くなるので連番（UUID より軽い）
+    user        = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='access_logs', verbose_name='ユーザー',
+    )
+    method      = models.CharField(max_length=10, verbose_name='HTTPメソッド')
+    path        = models.CharField(max_length=500, verbose_name='パス')
+    resource    = models.CharField(max_length=50, blank=True, db_index=True, verbose_name='機能')
+    status_code = models.PositiveSmallIntegerField(verbose_name='ステータスコード')
+    duration_ms = models.PositiveIntegerField(default=0, verbose_name='処理時間（ミリ秒）')
+    ip_address  = models.GenericIPAddressField(null=True, blank=True, verbose_name='IPアドレス')
+    timestamp   = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='日時')
+
+    class Meta:
+        verbose_name = 'API操作ログ'
+        ordering     = ['-timestamp']
+        indexes      = [models.Index(fields=['user', 'timestamp'])]
+
+    def __str__(self):
+        return f'[{self.timestamp:%Y-%m-%d %H:%M}] {self.user} {self.method} {self.path} → {self.status_code}'

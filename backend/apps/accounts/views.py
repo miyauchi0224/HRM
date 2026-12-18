@@ -4,6 +4,8 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
+from apps.common.models import LoginLog
+from .models import User
 from .serializers import LoginSerializer, ChangePasswordSerializer, UserSerializer
 
 
@@ -11,11 +13,26 @@ class LoginView(TokenObtainPairView):
     """POST /api/v1/auth/login/ - ログイン"""
     serializer_class = LoginSerializer
 
+    def post(self, request, *args, **kwargs):
+        """ログインの成功・失敗を LoginLog に記録する（管理者向けログイン履歴）"""
+        email = str(request.data.get('email', ''))[:254]
+        # 失敗時にも「どのアカウントが狙われたか」を残せるよう、先にユーザーを探しておく
+        user = User.objects.filter(email__iexact=email).first() if email else None
+        try:
+            response = super().post(request, *args, **kwargs)
+        except Exception:
+            # パスワード間違い・無効アカウントなど → 失敗として記録し、エラーはそのまま返す
+            LoginLog.record(event=LoginLog.Event.FAILED, request=request, user=user, email=email)
+            raise
+        LoginLog.record(event=LoginLog.Event.LOGIN, request=request, user=user, email=email)
+        return response
+
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def logout_view(request):
     """POST /api/v1/auth/logout/ - ログアウト（リフレッシュトークン無効化）"""
+    LoginLog.record(event=LoginLog.Event.LOGOUT, request=request, user=request.user)
     try:
         refresh_token = request.data.get('refresh_token')
         token = RefreshToken(refresh_token)

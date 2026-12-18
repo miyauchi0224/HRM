@@ -8,7 +8,7 @@ import {
   Receipt, Award, Bell, Settings, LogOut, Building2,
   CheckSquare, Newspaper, Calculator, FileText, MessageSquare,
   UserPlus, Package, BarChart2, Star, BookOpen, Bot,
-  FolderOpen, ClipboardList, HeartPulse, GanttChartSquare, ShieldAlert, Landmark,
+  FolderOpen, ClipboardList, HeartPulse, GanttChartSquare, ShieldAlert, Landmark, ScrollText,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import Tooltip from '@/components/ui/Tooltip'
@@ -47,6 +47,7 @@ const NAV_HELP: Record<string, string> = {
   '資産管理':           'PCなどの情報機器の登録・編集と、CSVでの一括登録ができます。',
   '経営管理（PL・BS）': '売上・経費・資産を集計し、PL（損益計算書）とBS（貸借対照表）を月次・年次で確認できます。推移のグラフも表示します。',
   '給与計算':           '締め日の設定、給与計算の実行、明細の修正と、CSV/XLSX/PDFでの出力ができます。',
+  'システムログ':       '社員がいつログインしたか、どんな操作をしたかを、グラフと表で確認できます。CSV・Excelでの出力もできます。',
   '管理サイト':         'アカウントやマスタデータを直接管理する、システム管理者向けの画面を新しいタブで開きます。',
   '設定':               'パスワードやAIのAPIキーなど、自分のアカウントの設定を変更できます。',
   'ログアウト':         'システムからログアウトして、ログイン画面に戻ります。',
@@ -169,6 +170,7 @@ export default function Sidebar() {
         {isAdmin && (
           <>
             <SectionLabel>システム管理機能</SectionLabel>
+            <NavLink href="/system-logs" label="システムログ" icon={ScrollText} active={active('/system-logs')} />
             <Tooltip content={NAV_HELP['管理サイト']}>
               <a
                 href={ADMIN_URL}
