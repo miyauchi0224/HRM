@@ -93,7 +93,7 @@ export default function IntraDetailPage() {
     <div className="max-w-3xl mx-auto">
       {/* 戻るボタン */}
       <button
-        onClick={() => router.back()}
+        onClick={() => router.back()} data-help="前の画面に戻ります。"
         className="flex items-center gap-1.5 text-gray-400 hover:text-gray-600 text-sm mb-5 transition-colors"
       >
         <ArrowLeft size={15} /> イントラ一覧へ
@@ -105,14 +105,14 @@ export default function IntraDetailPage() {
           <p className="text-sm font-semibold text-yellow-800 mb-3">この記事は承認待ちです</p>
           <div className="flex gap-2">
             <button
-              onClick={() => approveMutation.mutate()}
+              onClick={() => approveMutation.mutate()} data-help="この記事を承認して公開します。"
               disabled={approveMutation.isPending}
               className="flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg font-medium"
             >
               <CheckCircle size={15} /> 承認・公開する
             </button>
             <button
-              onClick={() => setShowReject(true)}
+              onClick={() => setShowReject(true)} data-help="却下理由の入力欄を表示します。この時点ではまだ却下されません。"
               className="flex items-center gap-1.5 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 text-sm rounded-lg font-medium"
             >
               <XCircle size={15} /> 却下する
@@ -130,7 +130,7 @@ export default function IntraDetailPage() {
               />
               <div className="flex gap-2">
                 <button
-                  onClick={() => rejectMutation.mutate()}
+                  onClick={() => rejectMutation.mutate()} data-help="入力した理由を付けて記事を却下します。理由の入力は必須です。"
                   disabled={!rejectReason.trim() || rejectMutation.isPending}
                   className="px-4 py-1.5 bg-red-600 text-white text-sm rounded-lg font-medium disabled:opacity-40"
                 >
@@ -153,7 +153,7 @@ export default function IntraDetailPage() {
         <div className="mb-5 bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center justify-between">
           <p className="text-sm text-blue-700">この記事はまだ下書きです</p>
           <button
-            onClick={() => submitMutation.mutate()}
+            onClick={() => submitMutation.mutate()} data-help="この下書き記事の承認申請を出します。"
             disabled={submitMutation.isPending}
             className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg font-medium"
           >
@@ -168,7 +168,7 @@ export default function IntraDetailPage() {
             <p className="text-xs text-red-600 mb-3">理由: {article.reject_reason}</p>
           )}
           <button
-            onClick={() => submitMutation.mutate()}
+            onClick={() => submitMutation.mutate()} data-help="却下された記事の承認申請をもう一度出します。"
             disabled={submitMutation.isPending}
             className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg font-medium"
           >
@@ -217,7 +217,7 @@ export default function IntraDetailPage() {
             {/* 既読者一覧ボタン */}
             {(isAuthor || isManager) && article.status === 'approved' && (
               <button
-                onClick={() => { setReaders(!showReaders); if (!showReaders) fetchReaders() }}
+                onClick={() => { setReaders(!showReaders); if (!showReaders) fetchReaders() }} data-help="この記事を読んだ人の一覧と既読率を表示／非表示にします。"
                 className="flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
               >
                 <Users size={13} /> 既読者を確認
@@ -226,7 +226,7 @@ export default function IntraDetailPage() {
             {/* ピン留めボタン */}
             {isManager && article.status === 'approved' && (
               <button
-                onClick={() => pinMutation.mutate()}
+                onClick={() => pinMutation.mutate()} data-help={article.is_pinned ? '記事のピン留めを解除します。' : 'この記事を一覧の上部に固定表示（ピン留め）します。'}
                 className={`flex items-center gap-1.5 text-xs transition-colors ${
                   article.is_pinned ? 'text-yellow-600' : 'text-gray-400 hover:text-yellow-600'
                 }`}
@@ -299,7 +299,8 @@ export default function IntraDetailPage() {
                       <button
                         onClick={() => deleteCommentMutation.mutate(c.id)}
                         className="text-gray-300 hover:text-red-500 transition-colors"
-                        title="コメントを削除"
+                        aria-label="コメントを削除"
+                        data-help="このコメントを削除します。確認なしですぐに削除されます。"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -324,7 +325,7 @@ export default function IntraDetailPage() {
             />
             <div className="flex justify-end">
               <button
-                onClick={() => commentMutation.mutate(comment)}
+                onClick={() => commentMutation.mutate(comment)} data-help="入力したコメントをこの記事に投稿します。"
                 disabled={!comment.trim() || commentMutation.isPending}
                 className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm rounded-lg font-medium"
               >

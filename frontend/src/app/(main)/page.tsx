@@ -106,6 +106,7 @@ export default function DashboardPage() {
             {!isWorking && !isDone && (
               <button
                 onClick={() => clockInMut.mutate()}
+                data-help="今の時刻で出勤を打刻（記録）します。"
                 disabled={clockInMut.isPending}
                 className="flex items-center gap-2 px-5 py-2.5 bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white text-sm font-semibold rounded-lg transition-colors"
               >
@@ -115,6 +116,7 @@ export default function DashboardPage() {
             {isWorking && (
               <button
                 onClick={() => clockOutMut.mutate()}
+                data-help="今の時刻で退勤を打刻します。休憩は60分として記録されます。"
                 disabled={clockOutMut.isPending}
                 className="flex items-center gap-2 px-5 py-2.5 bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white text-sm font-semibold rounded-lg transition-colors"
               >
@@ -152,12 +154,14 @@ export default function DashboardPage() {
           label="未読通知"
           value={notifications ? `${notifications.unread_count}件` : '—'}
           href="/notifications"
+          help="通知の一覧画面を開きます。"
         />
         <KpiCard
           icon={<Target className="text-purple-500" size={20} />}
           label="MBO"
           value="確認する"
           href="/mbo"
+          help="MBO（目標管理）の画面を開きます。"
         />
       </div>
 
@@ -171,7 +175,7 @@ export default function DashboardPage() {
             <h2 className="text-base font-semibold text-gray-700 flex items-center gap-2">
               <GanttChartSquare size={16} className="text-blue-500" /> 自分のプロジェクトタスク
             </h2>
-            <Link href="/project" className="text-xs text-blue-600 hover:underline">プロジェクト管理へ</Link>
+            <Link href="/project" data-help="プロジェクト管理の画面を開きます。" className="text-xs text-blue-600 hover:underline">プロジェクト管理へ</Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -219,7 +223,7 @@ export default function DashboardPage() {
             <h2 className="text-base font-semibold text-gray-700 flex items-center gap-2">
               <CheckSquare size={16} /> TODOリスト
             </h2>
-            <Link href="/todo" className="text-xs text-blue-600 hover:underline">すべて見る</Link>
+            <Link href="/todo" data-help="TODOリストの画面を開き、すべてのTODOを確認できます。" className="text-xs text-blue-600 hover:underline">すべて見る</Link>
           </div>
           {todos.filter((t) => t.status !== 'done').length === 0 ? (
             <p className="text-gray-400 text-sm">未完了のTODOはありません</p>
@@ -257,7 +261,7 @@ export default function DashboardPage() {
             <h2 className="text-base font-semibold text-gray-700 flex items-center gap-2">
               <Newspaper size={16} /> 最新記事
             </h2>
-            <Link href="/intra" className="text-xs text-blue-600 hover:underline">すべて見る</Link>
+            <Link href="/intra" data-help="イントラ（社内向けのお知らせ）の記事一覧を開きます。" className="text-xs text-blue-600 hover:underline">すべて見る</Link>
           </div>
           {recentArticles.length === 0 ? (
             <p className="text-gray-400 text-sm">公開中の記事はありません</p>
@@ -311,9 +315,10 @@ export default function DashboardPage() {
   )
 }
 
-function KpiCard({ icon, label, value, sub, alert, href }: {
+function KpiCard({ icon, label, value, sub, alert, href, help }: {
   icon: React.ReactNode; label: string; value: string; sub?: string
   alert?: boolean; href?: string
+  help?: string // 簡易ヘルプ（ツールチップ）の文言。href があるときだけ使う
 }) {
   const content = (
     <div className={`bg-white rounded-xl border p-4 ${alert ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}>
@@ -325,6 +330,6 @@ function KpiCard({ icon, label, value, sub, alert, href }: {
       {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
     </div>
   )
-  if (href) return <a href={href} className="block hover:opacity-80 transition-opacity">{content}</a>
+  if (href) return <a href={href} data-help={help} className="block hover:opacity-80 transition-opacity">{content}</a>
   return content
 }

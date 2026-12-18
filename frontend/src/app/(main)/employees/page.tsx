@@ -94,6 +94,7 @@ export default function EmployeesPage() {
         </h1>
         <button
           onClick={() => setShowNew(true)}
+          data-help="新しい社員（または顧客）を登録する入力画面を開きます。"
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
         >
           <Plus size={16} /> 社員を追加
@@ -113,7 +114,7 @@ export default function EmployeesPage() {
               className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm"
             />
             {search && (
-              <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+              <button onClick={() => setSearch('')} data-help="検索キーワードを消して、全員の一覧に戻します。" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
                 <X size={14} />
               </button>
             )}
@@ -275,6 +276,7 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
           <div
             className="w-14 h-14 rounded-full overflow-hidden cursor-pointer group"
             onClick={() => canEdit && avatarRef.current?.click()}
+            data-help={canEdit ? 'クリックすると、顔写真（アバター画像）を選んでアップロードできます。' : undefined}
           >
             {emp.avatar_url ? (
               <img src={emp.avatar_url} alt={emp.full_name} className="w-full h-full object-cover" />
@@ -351,14 +353,14 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
                 onClick={savePhone}
                 disabled={savingPhone}
                 className="p-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
-                title="保存"
+                aria-label="保存" data-help="入力した電話番号を保存します。"
               >
                 <Check size={15} />
               </button>
               <button
                 onClick={() => { setEditPhone(false); setPhoneVal(emp.phone ?? '') }}
                 className="p-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg"
-                title="キャンセル"
+                aria-label="キャンセル" data-help="変更を保存せずに、電話番号の編集をやめます。"
               >
                 <X size={15} />
               </button>
@@ -370,7 +372,7 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
                 <button
                   onClick={() => setEditPhone(true)}
                   className="text-gray-300 hover:text-blue-500 transition-colors"
-                  title="編集"
+                  aria-label="編集" data-help="電話番号を編集できるようにします。"
                 >
                   <Pencil size={13} />
                 </button>
@@ -388,6 +390,7 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
             {canEdit && (
               <button
                 onClick={() => setShowAdd(!showAddContact)}
+                data-help="緊急連絡先の入力欄を開いたり閉じたりします。"
                 className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
               >
                 <Plus size={12} /> 追加
@@ -422,6 +425,7 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
               <div className="flex gap-2">
                 <button
                   onClick={addContact}
+                  data-help="入力した緊急連絡先を登録します。氏名と電話番号は必須です。"
                   disabled={!newContact.name || !newContact.phone}
                   className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-xs rounded-lg font-medium"
                 >
@@ -470,6 +474,7 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
                       <div className="flex gap-2">
                         <button
                           onClick={() => updateContact(c.id)}
+                          data-help="緊急連絡先の変更内容を保存します。"
                           className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg font-medium"
                         >
                           保存
@@ -498,14 +503,14 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
                               setEditContact({ name: c.name, relationship: c.relationship, phone: c.phone })
                             }}
                             className="text-gray-300 hover:text-blue-500 transition-colors"
-                            title="編集"
+                            aria-label="編集" data-help="この緊急連絡先を編集できるようにします。"
                           >
                             <Pencil size={13} />
                           </button>
                           <button
                             onClick={() => deleteContact(c.id)}
                             className="text-gray-300 hover:text-red-500 transition-colors"
-                            title="削除"
+                            aria-label="削除" data-help="確認のうえ、この緊急連絡先を削除します。"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -553,7 +558,7 @@ function AddressSection({ emp, canEdit, onSaved }: { emp: Employee; canEdit: boo
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">住所・最寄り駅</h3>
         {canEdit && !editing && (
-          <button onClick={() => setEditing(true)} className="text-gray-300 hover:text-blue-500">
+          <button onClick={() => setEditing(true)} data-help="住所・最寄り駅を編集できるようにします。" className="text-gray-300 hover:text-blue-500">
             <Pencil size={13} />
           </button>
         )}
@@ -569,7 +574,7 @@ function AddressSection({ emp, canEdit, onSaved }: { emp: Employee; canEdit: boo
           <input value={form.nearest_station} onChange={(e) => setForm((f) => ({ ...f, nearest_station: e.target.value }))}
             placeholder="最寄り駅（例: 渋谷駅）" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           <div className="flex gap-2">
-            <button onClick={save} disabled={saving}
+            <button onClick={save} disabled={saving} data-help="住所・最寄り駅の変更を保存します。"
               className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg font-medium">
               {saving ? '保存中' : '保存'}
             </button>
@@ -613,7 +618,7 @@ function WorkplaceSection({ emp, canEdit, onSaved }: { emp: Employee; canEdit: b
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">勤務先・通勤経路</h3>
         {canEdit && !editing && (
-          <button onClick={() => setEditing(true)} className="text-gray-300 hover:text-blue-500">
+          <button onClick={() => setEditing(true)} data-help="勤務先・通勤経路を編集できるようにします。" className="text-gray-300 hover:text-blue-500">
             <Pencil size={13} />
           </button>
         )}
@@ -632,7 +637,7 @@ function WorkplaceSection({ emp, canEdit, onSaved }: { emp: Employee; canEdit: b
             placeholder="通勤経路（例: 自宅 → 渋谷駅（徒歩5分） → 東急東横線 → 横浜駅）" rows={3}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none" />
           <div className="flex gap-2">
-            <button onClick={save} disabled={saving}
+            <button onClick={save} disabled={saving} data-help="勤務先・通勤経路の変更を保存します。"
               className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg font-medium">
               {saving ? '保存中' : '保存'}
             </button>
@@ -844,7 +849,7 @@ function NewEmployeeModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
             className="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 font-medium">
             キャンセル
           </button>
-          <button onClick={save} disabled={saving}
+          <button onClick={save} disabled={saving} data-help="入力内容で登録します。メールアドレスがある場合は、ログイン用の仮パスワードが表示されます。"
             className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium">
             {saving ? '登録中...' : '登録する'}
           </button>

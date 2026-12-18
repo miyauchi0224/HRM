@@ -42,6 +42,9 @@ class Asset(SoftDeleteModel):
     manufacturer = models.CharField(max_length=100, blank=True, verbose_name='メーカー')
     purchase_date = models.DateField(null=True, blank=True, verbose_name='購入日')
     purchase_price = models.PositiveIntegerField(null=True, blank=True, verbose_name='購入金額（円）')
+    # 耐用年数: 減価償却（購入費を使う年数に分けて費用にすること）の計算に使う。
+    # 未設定の場合は償却せず、購入金額のまま資産として集計される（apps/finance 参照）。
+    useful_life_years = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='耐用年数（年）')
     warranty_expiry = models.DateField(null=True, blank=True, verbose_name='保証期限')
     location = models.CharField(max_length=200, blank=True, verbose_name='保管場所')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.AVAILABLE)

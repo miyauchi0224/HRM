@@ -115,6 +115,7 @@ export default function LoginForm() {
           {/* ボタンのクラスは固定（agreed による動的変更はハイドレーションエラーの原因）*/}
           <button
             type="submit"
+            data-help="メールアドレスとパスワードでログインします。下の利用規約への同意が必要です。"
             disabled={isSubmitting}
             className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-medium py-2.5 rounded-lg transition-colors text-sm"
           >
@@ -127,6 +128,7 @@ export default function LoginForm() {
           {/* 折りたたみトグル */}
           <div
             role="button"
+            data-help="クリックすると、利用規約の本文を開いたり閉じたりします。"
             tabIndex={0}
             onClick={() => setShowTos((v) => !v)}
             onKeyDown={(e) => e.key === 'Enter' && setShowTos((v) => !v)}

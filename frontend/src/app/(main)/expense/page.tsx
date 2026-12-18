@@ -137,6 +137,7 @@ export default function ExpensePage() {
         </h1>
         <button
           onClick={() => setShowNew(true)}
+          data-help="経費の発生日・勘定科目・金額を入力する申請画面を開きます。"
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
         >
           <Plus size={16} /> 申請する
@@ -152,11 +153,12 @@ export default function ExpensePage() {
           <div className="flex flex-wrap gap-3 items-center">
             <button
               onClick={downloadTemplate}
+              data-help="一括登録に使う CSV のひな形（テンプレート）をダウンロードします。"
               className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50"
             >
               <Download size={15} /> テンプレートCSVダウンロード
             </button>
-            <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
+            <label data-help="CSV ファイルを選ぶと、経費申請をまとめて登録します。選択後すぐに実行されます。" className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
               uploading
                 ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                 : 'bg-blue-600 hover:bg-blue-700 text-white'
@@ -241,13 +243,14 @@ export default function ExpensePage() {
                       {req.attachments?.length > 0 && (
                         <button
                           onClick={() => setExpandedId(isExpanded ? null : req.id)}
+                          data-help="この申請の添付ファイルの一覧を開いたり閉じたりします。"
                           className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
                         >
                           <Paperclip size={13} />
                           {req.attachments.length}件
                         </button>
                       )}
-                      <label className={`flex items-center gap-1 text-xs px-2 py-1 rounded border cursor-pointer transition-colors ${
+                      <label data-help="ファイルを選ぶと、この申請の添付ファイルとしてアップロードします。選択後すぐに実行されます。" className={`flex items-center gap-1 text-xs px-2 py-1 rounded border cursor-pointer transition-colors ${
                         attachUploading === req.id
                           ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                           : 'border-gray-300 text-gray-500 hover:bg-gray-50'
@@ -265,6 +268,7 @@ export default function ExpensePage() {
                       {req.status === 'pending' && (
                         <button
                           onClick={() => confirm('取り消しますか？') && cancelMut.mutate(req.id)}
+                          data-help="この経費申請を取り消します（確認メッセージが表示されます）。申請中のものだけ取り消せます。"
                           className="text-xs text-gray-400 hover:text-red-500 flex items-center gap-1"
                         >
                           <X size={12} /> 取消
@@ -293,14 +297,16 @@ export default function ExpensePage() {
                               <button
                                 onClick={() => downloadAttachment(req.id, att.id, att.file_name)}
                                 className="text-blue-500 hover:text-blue-700 ml-1"
-                                title="ダウンロード"
+                                aria-label="ダウンロード"
+                                data-help="この添付ファイルをダウンロードします。"
                               >
                                 <Download size={13} />
                               </button>
                               <button
                                 onClick={() => confirm('削除しますか？') && deleteAttachMut.mutate({ reqId: req.id, attachId: att.id })}
                                 className="text-gray-300 hover:text-red-400 ml-1"
-                                title="削除"
+                                aria-label="削除"
+                                data-help="この添付ファイルを削除します（確認メッセージが表示されます）。"
                               >
                                 <X size={12} />
                               </button>
@@ -397,6 +403,7 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
             キャンセル
           </button>
           <button onClick={save} disabled={saving || !date || !accountId || !amount}
+            data-help="入力した内容で経費を申請します。発生日・勘定科目・金額が必須です。"
             className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium">
             {saving ? '申請中...' : '申請する'}
           </button>

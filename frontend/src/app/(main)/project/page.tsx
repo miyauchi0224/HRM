@@ -365,7 +365,7 @@ export default function ProjectPage() {
               <button
                 onClick={() => setShowNewProject(v => !v)}
                 className="p-1 text-blue-600 hover:bg-blue-50 rounded-lg"
-                title="新規プロジェクトを作成"
+                aria-label="新規プロジェクトを作成" data-help="新規プロジェクトの入力フォームを開いたり閉じたりします。"
               >
                 <Plus size={18} />
               </button>
@@ -376,13 +376,13 @@ export default function ProjectPage() {
           {!isCustomer && (
             <div className="flex gap-1">
               <button
-                onClick={downloadProjectTemplate}
+                onClick={downloadProjectTemplate} data-help="プロジェクト一括登録用のCSV（表形式のテキストファイル）のひな形をダウンロードします。"
                 className="flex-1 flex items-center justify-center gap-1 text-xs border border-gray-300 py-1.5 rounded hover:bg-gray-50 text-gray-600"
               >
                 <Download size={11} /> テンプレート
               </button>
               <button
-                onClick={() => importProjectRef.current?.click()}
+                onClick={() => importProjectRef.current?.click()} data-help="CSVファイルを選んでプロジェクトをまとめて登録・更新します。完了後に件数が表示されます。"
                 className="flex-1 flex items-center justify-center gap-1 text-xs border border-blue-300 text-blue-600 py-1.5 rounded hover:bg-blue-50"
               >
                 <Upload size={11} /> CSV一括登録
@@ -459,7 +459,7 @@ export default function ProjectPage() {
                   <button
                     onClick={() => setSelectedId(p.id)}
                     onDoubleClick={e => { e.preventDefault(); startEditProject(p) }}
-                    title="クリック: 選択 / ダブルクリック: 編集"
+                    data-help="クリックでガントチャート（工程表）を表示し、ダブルクリックでプロジェクト情報を編集できます。"
                     className={`w-full text-left p-3 border-b border-gray-100 hover:bg-gray-50 transition-colors ${
                       selectedId === p.id ? 'bg-blue-50 border-l-2 border-l-blue-500' : ''
                     }`}
@@ -558,19 +558,19 @@ export default function ProjectPage() {
             {/* タスク操作ツールバー */}
             <div className="flex items-center gap-2 flex-wrap">
               <button
-                onClick={() => setShowTaskForm(true)}
+                onClick={() => setShowTaskForm(true)} data-help="このプロジェクトに新しいタスク（作業項目）を追加するフォームを開きます。"
                 className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-sm font-medium"
               >
                 <Plus size={14} /> タスク追加
               </button>
               <button
-                onClick={downloadTaskTemplate}
+                onClick={downloadTaskTemplate} data-help="タスク一括登録用のCSVのひな形をダウンロードします。"
                 className="flex items-center gap-1.5 border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-50"
               >
                 <Download size={14} /> タスクテンプレート
               </button>
               <button
-                onClick={() => importRef.current?.click()}
+                onClick={() => importRef.current?.click()} data-help="CSVファイルを選んで、このプロジェクトのタスクをまとめて登録します。"
                 className="flex items-center gap-1.5 border border-blue-300 text-blue-600 px-3 py-1.5 rounded-lg text-sm hover:bg-blue-50"
               >
                 <Upload size={14} /> タスクCSV登録
@@ -674,7 +674,7 @@ function DateField({ label, value, undecided, onChange, onToggleUndecided }: Dat
     <div>
       <div className="flex items-center justify-between mb-1">
         <label className="text-xs text-gray-500">{label}</label>
-        <label className="flex items-center gap-1 text-xs text-gray-400 cursor-pointer">
+        <label className="flex items-center gap-1 text-xs text-gray-400 cursor-pointer" data-help="日付がまだ決まっていない場合にチェックすると、未定として登録します。">
           <input type="checkbox" checked={undecided} onChange={onToggleUndecided} className="w-3 h-3" />
           未定
         </label>
@@ -826,7 +826,7 @@ function ProjectForm({
       <div className="flex gap-1 pt-1">
         <button
           onClick={onSubmit}
-          disabled={!form.code || !form.name || isPending}
+          disabled={!form.code || !form.name || isPending} data-help={isEdit ? 'プロジェクトの変更内容を保存します。' : '入力した内容でプロジェクトを作成します。件番とプロジェクト名が必要です。'}
           className="flex-1 py-1.5 bg-blue-600 text-white rounded text-xs disabled:opacity-50 font-medium"
         >
           {isPending ? '処理中...' : isEdit ? '更新' : '作成'}
@@ -834,6 +834,8 @@ function ProjectForm({
         <button
           onClick={onCancel}
           className="px-3 py-1.5 bg-gray-200 hover:bg-gray-300 rounded text-xs"
+          aria-label="キャンセル"
+          data-help="入力を取りやめてフォームを閉じます。"
         >
           <X size={12} />
         </button>
@@ -941,7 +943,7 @@ function TaskForm({ form, setForm, employees, editTask, onSubmit, onCancel }: Ta
       </div>
       <div className="flex gap-2 mt-3">
         <button
-          disabled={!form.title}
+          disabled={!form.title} data-help={editTask ? 'タスクの変更内容を保存します。' : '入力した内容でタスクを追加します。タスク名が必要です。'}
           onClick={onSubmit}
           className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm rounded-lg font-medium"
         >
@@ -1059,14 +1061,14 @@ function GanttTable({ tasks, startMs, endMs, totalDays, minDate, maxDate, onEdit
                     <button
                       onClick={() => onEdit(task)}
                       className="p-1 text-gray-400 hover:text-blue-500 transition-colors"
-                      title="編集"
+                      aria-label="編集" data-help="このタスクの担当者・ステータス・進捗・期間などを編集するフォームを開きます。"
                     >
                       <Pencil size={13} />
                     </button>
                     <button
                       onClick={() => onDelete(task.id)}
                       className="p-1 text-gray-400 hover:text-red-500 transition-colors"
-                      title="削除"
+                      aria-label="削除" data-help="このタスクを削除します。確認メッセージが表示されます。"
                     >
                       <Trash2 size={13} />
                     </button>

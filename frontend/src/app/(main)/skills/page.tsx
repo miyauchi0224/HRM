@@ -86,7 +86,7 @@ export default function SkillsPage() {
         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           <Award size={22} /> 取得資格登録
         </h1>
-        <button onClick={() => setShowNew(true)}
+        <button onClick={() => setShowNew(true)} data-help="スキル・資格を新しく登録する入力画面を開きます。"
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
           <Plus size={16} /> 追加
         </button>
@@ -170,7 +170,7 @@ export default function SkillsPage() {
                   {s.certificate_url ? (
                     <div className="flex items-center gap-2">
                       {s.certificate_file && /\.(jpg|jpeg|png|gif|webp)$/i.test(s.certificate_file) ? (
-                        <a href={s.certificate_url} target="_blank" rel="noopener noreferrer">
+                        <a href={s.certificate_url} target="_blank" rel="noopener noreferrer" data-help="認定証の画像を新しいタブで大きく表示します。">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={s.certificate_url}
@@ -185,14 +185,14 @@ export default function SkillsPage() {
                         </div>
                       )}
                       <button
-                        onClick={() => downloadCertificate(s.id, s.skill_name)}
+                        onClick={() => downloadCertificate(s.id, s.skill_name)} data-help="登録済みの認定証ファイルをダウンロードします。"
                         className="text-xs flex items-center gap-1 text-blue-500 hover:text-blue-700"
                       >
                         <Download size={12} /> DL
                       </button>
                       <label className={`text-xs flex items-center gap-1 cursor-pointer ${
                         certUploading === s.id ? 'text-gray-400 cursor-not-allowed' : 'text-gray-400 hover:text-blue-500'
-                      }`} title="認定証を更新">
+                      }`} aria-label="認定証を更新" data-help="認定証ファイルを選び直してアップロードします（画像またはPDF）。">
                         <Upload size={12} />
                         {certUploading === s.id ? '...' : '更新'}
                         <input
@@ -206,7 +206,7 @@ export default function SkillsPage() {
                       </label>
                     </div>
                   ) : (
-                    <label className={`flex items-center gap-1 text-xs cursor-pointer w-fit ${
+                    <label data-help="この資格の認定証ファイルをアップロードします（画像またはPDF）。" className={`flex items-center gap-1 text-xs cursor-pointer w-fit ${
                       certUploading === s.id
                         ? 'text-gray-400 cursor-not-allowed'
                         : 'text-blue-500 hover:text-blue-700'
@@ -226,7 +226,7 @@ export default function SkillsPage() {
                 </div>
 
                 <button
-                  onClick={() => confirm('削除しますか？') && deleteMut.mutate(s.id)}
+                  onClick={() => confirm('削除しますか？') && deleteMut.mutate(s.id)} data-help="このスキル・資格を削除します。押すと確認メッセージが表示されます。"
                   className="mt-2 text-xs text-gray-300 hover:text-red-400 transition-colors"
                 >
                   削除
@@ -339,7 +339,7 @@ function NewSkillModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
             className="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 font-medium">
             キャンセル
           </button>
-          <button onClick={save} disabled={!name.trim() || saving}
+          <button onClick={save} disabled={!name.trim() || saving} data-help="入力した内容でスキル・資格を登録します。スキル・資格名は必須です。"
             className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium">
             {saving ? '登録中...' : '登録'}
           </button>

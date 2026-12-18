@@ -16,8 +16,9 @@ from .models import AttendanceRecord, AttendanceProjectRecord, AttendanceModRequ
 from .serializers import (
     AttendanceRecordSerializer, ClockInSerializer, ClockOutSerializer,
     AttendanceModRequestSerializer, ProjectSerializer, AttendanceSummarySerializer,
-    ProjectTaskSerializer,
+    ProjectTaskSerializer, WorksheetCommitSerializer,
 )
+from .worksheet_import import parse_worksheet, build_preview, commit_worksheet
 from apps.notifications.models import Notification
 from apps.common.mixins import SoftDeleteViewSetMixin
 
@@ -933,6 +934,59 @@ class AttendanceViewSet(SoftDeleteViewSetMixin, viewsets.ModelViewSet):
                         errors.append(f'シート「{sheet.title}」: {str(e)}')
 
         return Response({'created': created, 'updated': updated, 'errors': errors})
+
+    # ── 作業表取り込み（解析 → 確認画面 → 登録 の 2 ステップ） ──────────────
+
+    def _target_employee(self, request):
+        """取り込み対象の社員。管理職だけが employee_id で他の社員を指定できる。"""
+        emp_id = request.data.get('employee_id')
+        if emp_id and request.user.is_manager:
+            from apps.employees.models import Employee
+            return Employee.objects.filter(id=emp_id).first()
+        return getattr(request.user, 'employee', None)
+
+    @action(detail=False, methods=['post'], url_path='worksheet-preview',
+            parser_classes=[MultiPartParser, FormParser])
+    def worksheet_preview(self, request):
+        """
+        POST /api/v1/attendance/worksheet-preview/
+        OC作業表（XLSX）を解析し、登録される内容の一覧を返す。この時点では DB に何も書き込まない。
+        """
+        file = request.FILES.get('file')
+        if not file:
+            return Response({'error': 'ファイルが指定されていません'}, status=status.HTTP_400_BAD_REQUEST)
+        if not file.name.lower().endswith('.xlsx'):
+            return Response({'error': '作業表は XLSX 形式でアップロードしてください'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        employee = self._target_employee(request)
+        if not employee:
+            return Response({'error': '社員情報が見つかりません'}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            parsed = parse_worksheet(file)
+        except Exception:
+            return Response({'error': '無効なXLSXファイルです'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not parsed['projects'] and not parsed['attendance']:
+            return Response({'error': '登録できるデータが見つかりません。OC作業表の形式か確認してください。'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        return Response(build_preview(parsed, employee))
+
+    @action(detail=False, methods=['post'], url_path='worksheet-commit')
+    def worksheet_commit(self, request):
+        """
+        POST /api/v1/attendance/worksheet-commit/
+        確認画面でチェックが付いたプロジェクト・管理者・勤怠だけを登録する。
+        """
+        employee = self._target_employee(request)
+        if not employee:
+            return Response({'error': '社員情報が見つかりません'}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = WorksheetCommitSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = commit_worksheet(serializer.validated_data, employee)
+        return Response(result)
 
 
 class AttendanceModRequestViewSet(SoftDeleteViewSetMixin, viewsets.ModelViewSet):

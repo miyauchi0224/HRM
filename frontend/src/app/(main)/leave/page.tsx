@@ -71,6 +71,7 @@ export default function LeavePage() {
         </h1>
         <button
           onClick={() => setShowNew(true)}
+          data-help="休暇の種別・期間・日数を入力する申請画面を開きます。"
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
         >
           <Plus size={16} /> 申請する
@@ -146,6 +147,7 @@ export default function LeavePage() {
                             }
                           }}
                           className="text-xs text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
+                          data-help="この休暇申請を取り消します（確認メッセージが表示されます）。申請中・承認済のものが対象です。"
                         >
                           <X size={12} /> 取消
                         </button>
@@ -297,6 +299,7 @@ function NewLeaveModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
           </button>
           <button
             onClick={save}
+            data-help="入力した内容で休暇を申請します。"
             disabled={saving || !startDate || !endDate || !days}
             className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium transition-colors"
           >

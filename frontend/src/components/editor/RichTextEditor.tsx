@@ -25,14 +25,16 @@ async function uploadImage(file: File): Promise<string> {
 }
 
 function ToolbarBtn({
-  onClick, active, title, children,
-}: { onClick: () => void; active?: boolean; title: string; children: React.ReactNode }) {
+  onClick, active, title, help, children,
+}: { onClick: () => void; active?: boolean; title: string; help?: string; children: React.ReactNode }) {
   return (
     <button
       type="button"
       // preventDefault でエディタのフォーカスを失わないようにする
       onMouseDown={(e) => { e.preventDefault(); onClick() }}
-      title={title}
+      // title 属性だとブラウザ標準のツールチップと二重になるため、aria-label（読み上げ用の名前）と data-help（簡易ヘルプ）に分けている
+      aria-label={title}
+      data-help={help ?? title}
       className={`p-1.5 rounded transition-colors ${
         active ? 'bg-gray-700 text-white' : 'text-gray-300 hover:bg-gray-600 hover:text-white'
       }`}
@@ -106,61 +108,61 @@ export default function RichTextEditor({ content, onChange }: Props) {
       {/* ツールバー */}
       <div className="flex flex-wrap gap-0.5 px-2 py-1.5 bg-gray-700 border-b border-gray-600 shrink-0">
         <ToolbarBtn onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-          active={editor.isActive('heading', { level: 2 })} title="見出し2">
+          active={editor.isActive('heading', { level: 2 })} title="見出し2" help="選択中の行を大きめの見出し（見出し2）にします。もう一度押すと解除します。">
           <Heading2 size={15} />
         </ToolbarBtn>
         <ToolbarBtn onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-          active={editor.isActive('heading', { level: 3 })} title="見出し3">
+          active={editor.isActive('heading', { level: 3 })} title="見出し3" help="選択中の行を小さめの見出し（見出し3）にします。もう一度押すと解除します。">
           <Heading3 size={15} />
         </ToolbarBtn>
         <div className="w-px bg-gray-600 mx-1" />
         <ToolbarBtn onClick={() => editor.chain().focus().toggleBold().run()}
-          active={editor.isActive('bold')} title="太字">
+          active={editor.isActive('bold')} title="太字" help="選択した文字を太字にします。もう一度押すと解除します。">
           <Bold size={15} />
         </ToolbarBtn>
         <ToolbarBtn onClick={() => editor.chain().focus().toggleItalic().run()}
-          active={editor.isActive('italic')} title="斜体">
+          active={editor.isActive('italic')} title="斜体" help="選択した文字を斜体（斜めの文字）にします。もう一度押すと解除します。">
           <Italic size={15} />
         </ToolbarBtn>
         <ToolbarBtn onClick={() => editor.chain().focus().toggleUnderline().run()}
-          active={editor.isActive('underline')} title="下線">
+          active={editor.isActive('underline')} title="下線" help="選択した文字に下線を引きます。もう一度押すと解除します。">
           <UnderlineIcon size={15} />
         </ToolbarBtn>
         <div className="w-px bg-gray-600 mx-1" />
         <ToolbarBtn onClick={() => editor.chain().focus().toggleBulletList().run()}
-          active={editor.isActive('bulletList')} title="箇条書き">
+          active={editor.isActive('bulletList')} title="箇条書き" help="選択中の行を「・」付きの箇条書きリストにします。">
           <List size={15} />
         </ToolbarBtn>
         <ToolbarBtn onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          active={editor.isActive('orderedList')} title="番号付きリスト">
+          active={editor.isActive('orderedList')} title="番号付きリスト" help="選択中の行を 1. 2. 3. と番号が付くリストにします。">
           <ListOrdered size={15} />
         </ToolbarBtn>
         <ToolbarBtn onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          active={editor.isActive('blockquote')} title="引用">
+          active={editor.isActive('blockquote')} title="引用" help="選択中の段落を引用文として表示します。">
           <Quote size={15} />
         </ToolbarBtn>
         <ToolbarBtn onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          active={editor.isActive('codeBlock')} title="コードブロック">
+          active={editor.isActive('codeBlock')} title="コードブロック" help="プログラムのコードなどをそのまま表示する枠（コードブロック）にします。">
           <Code size={15} />
         </ToolbarBtn>
         <div className="w-px bg-gray-600 mx-1" />
         <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign('left').run()}
-          active={editor.isActive({ textAlign: 'left' })} title="左揃え">
+          active={editor.isActive({ textAlign: 'left' })} title="左揃え" help="選択中の段落を左揃えにします。">
           <AlignLeft size={15} />
         </ToolbarBtn>
         <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign('center').run()}
-          active={editor.isActive({ textAlign: 'center' })} title="中央揃え">
+          active={editor.isActive({ textAlign: 'center' })} title="中央揃え" help="選択中の段落を中央揃えにします。">
           <AlignCenter size={15} />
         </ToolbarBtn>
         <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign('right').run()}
-          active={editor.isActive({ textAlign: 'right' })} title="右揃え">
+          active={editor.isActive({ textAlign: 'right' })} title="右揃え" help="選択中の段落を右揃えにします。">
           <AlignRight size={15} />
         </ToolbarBtn>
         <div className="w-px bg-gray-600 mx-1" />
-        <ToolbarBtn onClick={setLink} active={editor.isActive('link')} title="リンク">
+        <ToolbarBtn onClick={setLink} active={editor.isActive('link')} title="リンク" help="URLを入力して、選択した文字にリンクを設定します。">
           <Link2 size={15} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => fileRef.current?.click()} title="画像を挿入">
+        <ToolbarBtn onClick={() => fileRef.current?.click()} title="画像を挿入" help="画像ファイルを選んでアップロードし、本文に挿入します。">
           <ImagePlus size={15} />
         </ToolbarBtn>
         <input

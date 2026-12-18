@@ -157,7 +157,8 @@ export default function ChatPage() {
             <button
               onClick={() => setShowNewGroup(true)}
               className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500"
-              title="グループ作成"
+              aria-label="グループ作成"
+              data-help="複数人で会話できるグループチャットを新しく作成します。"
             >
               <Plus size={18} />
             </button>
@@ -215,7 +216,8 @@ export default function ChatPage() {
                 <button
                   onClick={() => setShowMemberMgmt(true)}
                   className="flex items-center gap-1.5 text-sm text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors"
-                  title="メンバー管理"
+                  aria-label="メンバー管理"
+                  data-help="このグループのメンバーを追加・削除する画面を開きます。"
                 >
                   <Users size={16} />
                   <span>メンバー管理</span>
@@ -258,7 +260,7 @@ export default function ChatPage() {
                         <div className={`mt-1 flex flex-wrap gap-2 ${isMe ? 'justify-end' : 'justify-start'}`}>
                           {msg.attachments.map((att) => (
                             att.is_image ? (
-                              <a key={att.id} href={att.url} target="_blank" rel="noopener noreferrer">
+                              <a key={att.id} href={att.url} target="_blank" rel="noopener noreferrer" data-help="添付画像を新しいタブで大きく表示します。">
                                 <img
                                   src={att.url}
                                   alt={att.file_name}
@@ -271,6 +273,7 @@ export default function ChatPage() {
                                 href={att.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                data-help="添付ファイルを新しいタブで開きます。"
                                 className="flex items-center gap-2 bg-white border rounded-xl px-3 py-2 text-sm hover:bg-gray-50 shadow-sm"
                               >
                                 <FileText size={16} className="text-gray-500 shrink-0" />
@@ -310,7 +313,7 @@ export default function ChatPage() {
                           </div>
                         )}
                         <button
-                          onClick={() => removeFile(i)}
+                          onClick={() => removeFile(i)} data-help="このファイルを添付から外します。"
                           className="absolute -top-1.5 -right-1.5 bg-gray-700 text-white rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
                         >
                           <X size={10} />
@@ -333,7 +336,8 @@ export default function ChatPage() {
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="p-2.5 rounded-xl border text-gray-500 hover:bg-gray-50 shrink-0"
-                  title="ファイルを添付（合計10MBまで）"
+                  aria-label="ファイルを添付（合計10MBまで）"
+                  data-help="メッセージに付けるファイルを選びます（複数可・合計10MBまで）。"
                 >
                   <Paperclip size={18} />
                 </button>
@@ -352,13 +356,14 @@ export default function ChatPage() {
                     onClick={polishWithAI}
                     disabled={aiPolishing || !message.trim()}
                     className="absolute right-2 bottom-2 p-1 text-purple-400 hover:text-purple-600 disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="メモ・箇条書きをAIが文章化"
+                    aria-label="メモ・箇条書きをAIが文章化"
+                    data-help="入力中のメモや箇条書きをAIが文章に書き直します。AIのAPIキーが未設定だと何も起きません。"
                   >
                     {aiPolishing ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                   </button>
                 </div>
                 <button
-                  onClick={handleSend}
+                  onClick={handleSend} data-help="メッセージと添付ファイルを送信します（Enterキーでも送信できます）。"
                   disabled={!message.trim() && files.length === 0}
                   className="bg-indigo-600 text-white p-2.5 rounded-xl hover:bg-indigo-700 disabled:opacity-40 shrink-0"
                 >
@@ -488,7 +493,7 @@ function MemberManagementModal({
                   </div>
                   {!isCreator && (
                     <button
-                      onClick={() => removeMut.mutate(member.id)}
+                      onClick={() => removeMut.mutate(member.id)} data-help="このメンバーをグループから外します。確認なしですぐに実行されます。"
                       disabled={removeMut.isPending}
                       className="text-xs text-red-500 hover:bg-red-50 px-2 py-1 rounded-lg transition-colors disabled:opacity-50"
                     >
@@ -530,7 +535,7 @@ function MemberManagementModal({
                     </div>
                   </div>
                   <button
-                    onClick={() => addMut.mutate(emp.user?.id)}
+                    onClick={() => addMut.mutate(emp.user?.id)} data-help="この人をグループのメンバーに追加します。"
                     disabled={addMut.isPending}
                     className="text-xs text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded-lg transition-colors disabled:opacity-50"
                   >
@@ -612,7 +617,7 @@ function NewGroupModal({ onClose, onCreated }: { onClose: () => void; onCreated:
         <div className="flex gap-3 mt-6">
           <button onClick={onClose} className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg text-sm">キャンセル</button>
           <button
-            onClick={() => createMut.mutate()}
+            onClick={() => createMut.mutate()} data-help="入力したグループ名と選んだメンバーでグループを作成します。"
             disabled={!name || memberIds.length === 0}
             className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
           >作成</button>

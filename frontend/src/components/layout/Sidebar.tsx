@@ -8,11 +8,49 @@ import {
   Receipt, Award, Bell, Settings, LogOut, Building2,
   CheckSquare, Newspaper, Calculator, FileText, MessageSquare,
   UserPlus, Package, BarChart2, Star, BookOpen, Bot,
-  FolderOpen, ClipboardList, HeartPulse, GanttChartSquare, ShieldAlert,
+  FolderOpen, ClipboardList, HeartPulse, GanttChartSquare, ShieldAlert, Landmark,
 } from 'lucide-react'
 import { clsx } from 'clsx'
+import Tooltip from '@/components/ui/Tooltip'
 
 type NavItem = { href: string; label: string; icon: React.ElementType }
+
+// メニューにマウスカーソルを乗せたときに表示する簡易ヘルプ（何ができるか）。
+// キーはメニューの表示名（label）。メニューを追加したらここにも1行追加する。
+const NAV_HELP: Record<string, string> = {
+  'ホーム':             '最新のお知らせやイントラ記事を確認できます。',
+  'ダッシュボード':     '出勤・退勤の打刻、今月の勤務状況、TODO、カレンダー、最近のイントラ記事をまとめて確認できます。',
+  '出退勤管理':         '出勤・退勤の打刻、勤怠の確認と編集、プロジェクトごとの作業時間の入力、作業表（XLSX/CSV/PDF）の出力・取込ができます。',
+  '有給・休暇':         '有給休暇などの申請と、残日数・申請状況の確認ができます。',
+  '給与明細':           '毎月の給与明細を確認し、PDFなどでダウンロードできます。',
+  '経費申請':           '交通費や立替経費を、領収書を添付して申請できます。過去の申請履歴も確認できます。',
+  '電子稟議':           '稟議書の起案（見積書などの添付可）と、承認フローの進み具合の確認、承認・却下ができます。',
+  'ストレスチェック':   'ストレスチェックに回答し、結果を確認できます。',
+  '通知':               '承認依頼やお知らせなど、自分宛ての通知を確認できます。',
+  'チャット':           '社員同士の個別・グループチャットと、ファイルの共有ができます。',
+  'TODO／日報':         'TODOをカンバン（未着手・作業中・実施済み）で管理し、日報を作成・提出できます。',
+  '目標管理/月報':      '半期ごとの目標と達成水準を登録して上司に申請し、月報で進み具合を報告できます。',
+  '360度評価':          '上司・同僚・部下など、複数の立場から5段階で相互に評価できます。',
+  '取得資格登録':       '取得した資格や有効期限を登録し、認定証・領収書を添付できます。',
+  '研修・e-Learning':   '研修コースの受講、教材の閲覧、理解度確認テストの受験ができます。',
+  'イントラ':           '社内記事の閲覧と、記事の作成・投稿申請ができます。',
+  'プロジェクト管理':   'プロジェクトの登録と、作業チケット・ガントチャート（工程表）での進み具合の管理ができます。',
+  'ドキュメント':       '社内文書をアップロードし、公開範囲を決めて共有できます。',
+  'オンボーディング':   '入社時の手続きや、やることリストの進み具合を確認できます。',
+  'AIアシスタント':     'AIに質問したり、日報・月報などの文章作成を手伝ってもらえます（自分のAPIキーの登録が必要です）。',
+  '社員情報':           '社員の連絡先・所属などの確認、社員の追加、自分の情報の編集ができます。',
+  '組織図':             '部署と上司・部下の関係を、図で確認できます。',
+  '36協定状況':         '36協定（時間外労働の上限ルール）に対する、残業時間の状況を確認できます。',
+  'コンプライアンス':   '労務管理のチェックリストで、法令順守の対応状況を確認・記録できます。',
+  '採用管理':           '求人の作成と、応募者の選考状況の管理ができます。',
+  '分析ダッシュボード': '勤怠や人員などの人事データを、グラフで分析できます。',
+  '資産管理':           'PCなどの情報機器の登録・編集と、CSVでの一括登録ができます。',
+  '経営管理（PL・BS）': '売上・経費・資産を集計し、PL（損益計算書）とBS（貸借対照表）を月次・年次で確認できます。推移のグラフも表示します。',
+  '給与計算':           '締め日の設定、給与計算の実行、明細の修正と、CSV/XLSX/PDFでの出力ができます。',
+  '管理サイト':         'アカウントやマスタデータを直接管理する、システム管理者向けの画面を新しいタブで開きます。',
+  '設定':               'パスワードやAIのAPIキーなど、自分のアカウントの設定を変更できます。',
+  'ログアウト':         'システムからログアウトして、ログイン画面に戻ります。',
+}
 
 const ADMIN_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000') + '/admin/'
 
@@ -115,6 +153,7 @@ export default function Sidebar() {
           <>
             <SectionLabel>管理部門（管理職）</SectionLabel>
             <NavLink href="/assets" label="資産管理" icon={Package} active={active('/assets')} />
+            <NavLink href="/finance" label="経営管理（PL・BS）" icon={Landmark} active={active('/finance')} />
           </>
         )}
 
@@ -130,15 +169,17 @@ export default function Sidebar() {
         {isAdmin && (
           <>
             <SectionLabel>システム管理機能</SectionLabel>
-            <a
-              href={ADMIN_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm text-gray-400 hover:text-white hover:bg-gray-700"
-            >
-              <Settings size={16} />
-              管理サイト
-            </a>
+            <Tooltip content={NAV_HELP['管理サイト']}>
+              <a
+                href={ADMIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm text-gray-400 hover:text-white hover:bg-gray-700"
+              >
+                <Settings size={16} />
+                管理サイト
+              </a>
+            </Tooltip>
           </>
         )}
       </nav>
@@ -175,13 +216,15 @@ function SidebarFooter({ pathname }: { pathname: string }) {
   return (
     <div className="p-2 border-t border-gray-700 space-y-0.5">
       <NavLink href="/settings" label="設定" icon={Settings} active={pathname === '/settings'} />
-      <button
-        onClick={logout}
-        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors text-sm"
-      >
-        <LogOut size={16} />
-        ログアウト
-      </button>
+      <Tooltip content={NAV_HELP['ログアウト']}>
+        <button
+          onClick={logout}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors text-sm"
+        >
+          <LogOut size={16} />
+          ログアウト
+        </button>
+      </Tooltip>
     </div>
   )
 }
@@ -189,19 +232,22 @@ function SidebarFooter({ pathname }: { pathname: string }) {
 function NavLink({ href, label, icon: Icon, active }: {
   href: string; label: string; icon: React.ElementType; active: boolean
 }) {
+  // NAV_HELP に説明文があれば、カーソルを乗せたときに右側へポップアップ表示する
   return (
-    <Link
-      href={href}
-      className={clsx(
-        'flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm',
-        active
-          ? 'bg-blue-600 text-white'
-          : 'text-gray-400 hover:text-white hover:bg-gray-700'
-      )}
-    >
-      <Icon size={16} />
-      {label}
-    </Link>
+    <Tooltip content={NAV_HELP[label]}>
+      <Link
+        href={href}
+        className={clsx(
+          'flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm',
+          active
+            ? 'bg-blue-600 text-white'
+            : 'text-gray-400 hover:text-white hover:bg-gray-700'
+        )}
+      >
+        <Icon size={16} />
+        {label}
+      </Link>
+    </Tooltip>
   )
 }
 

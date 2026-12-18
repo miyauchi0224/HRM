@@ -71,7 +71,7 @@ export default function MboPage() {
           <Target size={22} /> MBO 目標管理
         </h1>
         <button
-          onClick={() => setShowNewGoal(true)}
+          onClick={() => setShowNewGoal(true)} data-help="選択中の年度・期に、新しい目標（タイトル・達成水準・ウェイト）を登録する画面を開きます。"
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
         >
           <Plus size={16} /> 目標を追加
@@ -93,7 +93,7 @@ export default function MboPage() {
           {(['first_half', 'second_half'] as const).map((p) => (
             <button
               key={p}
-              onClick={() => setPeriod(p)}
+              onClick={() => setPeriod(p)} data-help={p === 'first_half' ? '上期の目標一覧に切り替えます。' : '下期の目標一覧に切り替えます。'}
               className={`px-4 py-2 text-sm font-medium transition-colors ${
                 period === p ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
               }`}
@@ -136,7 +136,7 @@ export default function MboPage() {
           <Target size={32} className="mx-auto text-gray-300 mb-3" />
           <p className="text-gray-400 text-sm">この期の目標はまだ設定されていません</p>
           <button
-            onClick={() => setShowNewGoal(true)}
+            onClick={() => setShowNewGoal(true)} data-help="選択中の年度・期に、新しい目標（タイトル・達成水準・ウェイト）を登録する画面を開きます。"
             className="mt-4 text-blue-600 hover:underline text-sm"
           >
             ＋ 最初の目標を追加する
@@ -233,7 +233,7 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
         className="flex items-center gap-3 p-5 cursor-pointer hover:bg-gray-50"
         onClick={() => setOpen(!open)}
       >
-        <button className="text-gray-400">
+        <button className="text-gray-400" data-help="目標の詳細（達成水準・月間報告など）を開いたり閉じたりします。">
           {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         </button>
         <div className="flex-1 min-w-0">
@@ -292,7 +292,7 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
                       className="w-32 px-3 py-2 border border-gray-300 rounded-lg text-sm" />
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={saveGoalEdit} disabled={savingGoal || !editTitle.trim()}
+                    <button onClick={saveGoalEdit} data-help="編集した目標タイトル・達成水準・ウェイトを保存します。" disabled={savingGoal || !editTitle.trim()}
                       className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg font-medium disabled:opacity-40">
                       {savingGoal ? '保存中...' : '保存'}
                     </button>
@@ -303,7 +303,7 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
               ) : (
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-gray-500">下書き中 — 申請前に内容を編集できます</p>
-                  <button onClick={() => setEditingGoal(true)}
+                  <button onClick={() => setEditingGoal(true)} data-help="下書き中の目標のタイトル・達成水準・ウェイトを編集します。申請前のみ可能です。"
                     className="text-xs text-blue-600 hover:underline flex items-center gap-1">
                     <Pencil size={11} /> 編集
                   </button>
@@ -320,7 +320,7 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
                 <p className="text-xs text-yellow-600 mt-0.5">{goal.employee_name}さんが目標を提出しました</p>
               </div>
               <button
-                onClick={approveGoal}
+                onClick={approveGoal} data-help="部下が提出した目標を承認します。承認すると本人が月間報告を追加できるようになります。"
                 disabled={approving}
                 className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white text-sm rounded-lg font-medium"
               >
@@ -351,7 +351,7 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
                 />
               </div>
               <button
-                onClick={saveSelfScore}
+                onClick={saveSelfScore} data-help="入力した自己評価スコアを保存します（提出はされません）。"
                 className="px-4 py-2 text-sm bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
               >
                 保存
@@ -360,7 +360,7 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
                 onClick={submitGoal}
                 disabled={submitting || totalWeight !== 100}
                 className="flex items-center gap-2 px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg font-medium transition-colors"
-                title={totalWeight !== 100 ? `ウェイト合計が${totalWeight}%です。100%にしてから提出してください` : ''}
+                data-help={totalWeight !== 100 ? `ウェイト合計が${totalWeight}%です。100%にしてから提出してください。` : 'この目標を上司に承認依頼として提出します。'}
               >
                 <Send size={14} /> {submitting ? '送信中...' : '提出'}
               </button>
@@ -473,7 +473,7 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
         </span>
         {report.status === 'draft' && !editing && (
           <button
-            onClick={() => setEditing(true)}
+            onClick={() => setEditing(true)} data-help="下書き中の月間報告の内容と自己評価を編集します。"
             className="text-xs text-blue-600 hover:underline"
           >
             編集
@@ -506,7 +506,7 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
               <label className="text-xs text-gray-500">次月の課題</label>
               <button
                 type="button"
-                onClick={suggestNextIssue}
+                onClick={suggestNextIssue} data-help="結果・考察の内容をもとに、AIが次月の課題の文案を作って入力欄に入れます。結果・考察の入力が必要です。"
                 disabled={nextIssueAiLoading || !result.trim()}
                 className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 disabled:text-gray-400 disabled:cursor-not-allowed"
               >
@@ -541,6 +541,7 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
             <button
               onClick={save}
               disabled={saving}
+              data-help="月間報告の編集内容を保存します（上司への申請はされません）。"
               className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg font-medium"
             >
               {saving ? '保存中...' : '保存'}
@@ -591,7 +592,7 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
             </div>
           ) : (
             <button
-              onClick={requestAI}
+              onClick={requestAI} data-help="この月間報告の内容をAIが分析し、フィードバックを表示します。行動内容の入力が必要です。"
               disabled={aiLoading || !report.action_content}
               className="mt-2 text-xs text-purple-600 hover:underline disabled:text-gray-400 disabled:no-underline"
             >
@@ -602,7 +603,7 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
           {/* 月報申請ボタン（下書き時のみ） */}
           {report.status === 'draft' && (
             <button
-              onClick={submitReport}
+              onClick={submitReport} data-help="この月間報告を上司に申請します。行動内容が入力されているときだけ申請できます。"
               disabled={submitting || !report.action_content}
               className="mt-2 flex items-center gap-1 text-xs px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg font-medium"
             >
@@ -679,7 +680,7 @@ function NewReportForm({ goalId, onSaved, submittedMonths = [] }: { goalId: stri
   if (!open) {
     return (
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen(true)} data-help="対象月を選んで、この目標の月間報告を新しく入力するフォームを開きます。"
         className="mt-3 text-xs text-blue-600 hover:underline"
       >
         ＋ 月間報告を追加
@@ -727,7 +728,7 @@ function NewReportForm({ goalId, onSaved, submittedMonths = [] }: { goalId: stri
           <label className="text-xs text-gray-500">次月の課題</label>
           <button
             type="button"
-            onClick={suggestNextIssue}
+            onClick={suggestNextIssue} data-help="結果・考察の内容をもとに、AIが次月の課題の文案を作って入力欄に入れます。結果・考察の入力が必要です。"
             disabled={aiLoading || !result.trim()}
             className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 disabled:text-gray-400 disabled:cursor-not-allowed"
           >
@@ -761,7 +762,7 @@ function NewReportForm({ goalId, onSaved, submittedMonths = [] }: { goalId: stri
       <div className="flex gap-2">
         <button
           onClick={save}
-          disabled={saving || submittedMonths.includes(month)}
+          disabled={saving || submittedMonths.includes(month)} data-help="入力した内容で月間報告を登録します。提出済みの月は登録できません。"
           className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-xs rounded-lg font-medium"
         >
           {saving ? '登録中...' : '登録'}
@@ -868,7 +869,7 @@ function NewGoalModal({
           </button>
           <button
             onClick={save}
-            disabled={!title.trim() || saving}
+            disabled={!title.trim() || saving} data-help="入力した内容で目標を登録します。タイトルの入力が必要です。"
             className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium transition-colors"
           >
             {saving ? '登録中...' : '目標を登録'}

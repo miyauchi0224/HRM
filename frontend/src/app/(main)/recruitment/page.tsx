@@ -70,7 +70,7 @@ function JobDetailAccordion({ job }: { job: JobPosting }) {
   return (
     <div className="border rounded-xl overflow-hidden mb-4">
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen(!open)} data-help="職務内容や応募要件などの求人詳細を開いたり閉じたりします。"
         className="w-full flex items-center justify-between px-4 py-3 bg-indigo-50 hover:bg-indigo-100 transition-colors"
       >
         <span className="text-sm font-semibold text-indigo-700">求人詳細情報</span>
@@ -185,7 +185,7 @@ function CandidateRow({
         <select
           className="text-xs border rounded px-2 py-1"
           value={candidate.status}
-          onChange={(e) => onStatusChange(candidate.id, e.target.value)}
+          onChange={(e) => onStatusChange(candidate.id, e.target.value)} data-help="選ぶとすぐに、この応募者の選考ステータスが変更されます。"
         >
           {Object.entries(CANDIDATE_STATUS).map(([k, v]) => (
             <option key={k} value={k}>{v.label}</option>
@@ -256,7 +256,7 @@ export default function RecruitmentPage() {
           </div>
         </div>
         <button
-          onClick={() => setShowNewJob(true)}
+          onClick={() => setShowNewJob(true)} data-help="新しい求人を登録する入力画面を開きます。"
           className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 text-sm"
         >
           <Plus size={16} /> 求人作成
@@ -459,7 +459,7 @@ export default function RecruitmentPage() {
                 キャンセル
               </button>
               <button
-                onClick={() => createJobMut.mutate(jobForm)}
+                onClick={() => createJobMut.mutate(jobForm)} data-help="入力した内容で求人を登録します。タイトル・職務内容・必須要件は必須です。"
                 disabled={!jobForm.title || !jobForm.description || !jobForm.requirements || createJobMut.isPending}
                 className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
               >

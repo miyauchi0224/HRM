@@ -87,7 +87,7 @@ export default function TodoPage() {
             <CheckSquare size={22} /> TODO／日報
           </h1>
           <button
-            onClick={() => setShowForm(true)}
+            onClick={() => setShowForm(true)} data-help="タイトル・期限・プロジェクトなどを入力して、新しいTODOを登録する画面を開きます。"
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
           >
             <Plus size={16} /> TODO追加
@@ -223,7 +223,7 @@ function TodoCard({
     >
       {/* ドラッグハンドルアイコン */}
       <div className="flex items-start gap-1">
-        <GripVertical size={14} className="text-gray-300 mt-0.5 shrink-0" />
+        <GripVertical size={14} className="text-gray-300 mt-0.5 shrink-0" data-help="カードをドラッグして別の列に移すと、ステータス（進み具合）を変更できます。" />
 
         <div className="flex-1 min-w-0">
           {editing ? (
@@ -241,7 +241,7 @@ function TodoCard({
                 ))}
               </select>
               <div className="flex gap-1">
-                <button onClick={save} disabled={saving}
+                <button onClick={save} disabled={saving} data-help="タイトル・詳細・プロジェクトの変更を保存します。"
                   className="px-2 py-1 bg-blue-600 text-white text-xs rounded font-medium">
                   {saving ? '保存中' : '保存'}
                 </button>
@@ -257,11 +257,11 @@ function TodoCard({
                 <p className="text-sm font-medium text-gray-800 flex-1 break-words">{item.title}</p>
                 <div className="flex gap-1 shrink-0">
                   <button onClick={() => setEditing(true)}
-                    className="text-gray-300 hover:text-blue-500 transition-colors" title="編集">
+                    className="text-gray-300 hover:text-blue-500 transition-colors" aria-label="編集" data-help="このTODOのタイトル・詳細・プロジェクトをカード上で編集します。">
                     <Pencil size={13} />
                   </button>
                   <button onClick={onDelete}
-                    className="text-gray-300 hover:text-red-500 transition-colors" title="削除">
+                    className="text-gray-300 hover:text-red-500 transition-colors" aria-label="削除" data-help="このTODOを削除します。確認なしですぐに削除されるのでご注意ください。">
                     <X size={14} />
                   </button>
                 </div>
@@ -284,11 +284,11 @@ function TodoCard({
 
               <div className="flex gap-1 mt-2">
                 {PREV[currentStatus] && (
-                  <button onClick={() => onMove(PREV[currentStatus]!)}
+                  <button onClick={() => onMove(PREV[currentStatus]!)} data-help="このTODOを1つ前のステータス（左の列）に戻します。"
                     className="text-xs px-2 py-0.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded">←</button>
                 )}
                 {NEXT[currentStatus] && (
-                  <button onClick={() => onMove(NEXT[currentStatus]!)}
+                  <button onClick={() => onMove(NEXT[currentStatus]!)} data-help="このTODOを次のステータス（右の列）に進めます。"
                     className="text-xs px-2 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded">→</button>
                 )}
               </div>
@@ -385,7 +385,7 @@ function NewTodoModal({
             className="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
             キャンセル
           </button>
-          <button onClick={save} disabled={!title.trim() || saving}
+          <button onClick={save} disabled={!title.trim() || saving} data-help="入力した内容でTODOを登録します。タイトルの入力が必要です。"
             className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium">
             {saving ? '追加中...' : '追加'}
           </button>
@@ -489,7 +489,7 @@ function DailyReportSection() {
           {[...reports].sort((a, b) => b.report_date.localeCompare(a.report_date)).map((r) => (
             <button
               key={r.id}
-              onClick={() => handleDateChange(r.report_date)}
+              onClick={() => handleDateChange(r.report_date)} data-help="この日の日報を表示します。✓ 付きは提出済みの日報です。"
               className={`px-3 py-1 text-xs rounded-full border transition-colors ${
                 r.report_date === date
                   ? 'bg-blue-600 text-white border-blue-600'
@@ -530,7 +530,7 @@ function DailyReportSection() {
                 onClick={requestAI}
                 disabled={aiLoading || !content.trim()}
                 className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 disabled:text-gray-400 disabled:cursor-not-allowed"
-                title="箇条書きからAIが日報を作成します"
+                aria-label="箇条書きからAIが日報を作成します" data-help="作業内容欄の箇条書きメモをもとに、AIが日報の文章を作成して欄を書き換えます。"
               >
                 {aiLoading ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
                 AI生成
@@ -572,14 +572,14 @@ function DailyReportSection() {
         {!isSubmitted && (
           <div className="flex gap-3">
             <button
-              onClick={() => save(false)}
+              onClick={() => save(false)} data-help="日報を提出せずに下書きとして保存します。あとから編集できます。"
               disabled={!content.trim() || saving}
               className="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-50"
             >
               {saving ? '保存中...' : '下書き保存'}
             </button>
             <button
-              onClick={() => save(true)}
+              onClick={() => save(true)} data-help="日報を保存して提出します。提出後はこの画面から編集できなくなります。"
               disabled={!content.trim() || saving}
               className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2"
             >

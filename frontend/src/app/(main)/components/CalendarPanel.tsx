@@ -22,6 +22,20 @@ interface EditEventData {
   url?: string
 }
 
+// 予定一覧API（events）は provider を 'microsoft' / 'google' / 'local' で返すが、
+// 作成・更新・削除APIは 'ms' / 'google' / 'local' を受け取る。
+// この表記ゆれを吸収して、画面内では 'ms' / 'google' / 'local' に統一する。
+function normalizeProvider(p?: string): 'ms' | 'google' | 'local' {
+  if (p === 'ms' || p === 'microsoft') return 'ms'
+  if (p === 'google') return 'google'
+  return 'local'
+}
+
+// 画面に表示するカレンダー名
+function providerLabel(p?: string): string {
+  return { ms: 'Microsoft カレンダー', google: 'Google カレンダー', local: 'ローカルカレンダー' }[normalizeProvider(p)]
+}
+
 export default function CalendarPanel() {
   const calendarRef = useRef<any>(null)
   const [year, setYear] = useState(new Date().getFullYear())
@@ -239,7 +253,7 @@ export default function CalendarPanel() {
             onClick={() => handleExport('csv')}
             disabled={exporting}
             className="px-3 py-1.5 bg-gray-600 hover:bg-gray-700 disabled:bg-gray-300 text-white text-xs rounded-lg font-medium transition-colors"
-            title="CSVでエクスポート"
+            aria-label="CSVでエクスポート" data-help="表示中の月の予定をCSVファイル（表計算ソフトで開ける形式）でダウンロードします。"
           >
             {exporting ? 'エクスポート中...' : 'CSV'}
           </button>
@@ -247,7 +261,7 @@ export default function CalendarPanel() {
             onClick={() => handleExport('ics')}
             disabled={exporting}
             className="px-3 py-1.5 bg-gray-600 hover:bg-gray-700 disabled:bg-gray-300 text-white text-xs rounded-lg font-medium transition-colors"
-            title="ICSでエクスポート"
+            aria-label="ICSでエクスポート" data-help="表示中の月の予定をICSファイル（他のカレンダーアプリに取り込める形式）でダウンロードします。"
           >
             {exporting ? 'エクスポート中...' : 'ICS'}
           </button>
@@ -255,6 +269,7 @@ export default function CalendarPanel() {
             {!providers.includes('ms') && (
               <button
                 onClick={() => handleOAuthStart('ms')}
+                data-help="Microsoftのログイン画面へ移動し、Microsoftカレンダーの予定をここに表示できるよう連携します。"
                 className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg font-medium transition-colors"
               >
                 Microsoft と同期
@@ -263,6 +278,7 @@ export default function CalendarPanel() {
             {providers.includes('ms') && (
               <button
                 onClick={() => handleRevoke('ms')}
+                data-help="Microsoftカレンダーとの連携を解除します。解除後は画面が再読み込みされます。"
                 disabled={revoking === 'ms'}
                 className="flex items-center gap-1 px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-700 text-xs rounded-lg font-medium transition-colors disabled:bg-gray-200 disabled:text-gray-400"
               >
@@ -272,6 +288,7 @@ export default function CalendarPanel() {
             {!providers.includes('google') && (
               <button
                 onClick={() => handleOAuthStart('google')}
+                data-help="Googleのログイン画面へ移動し、Googleカレンダーの予定をここに表示できるよう連携します。"
                 className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs rounded-lg font-medium transition-colors"
               >
                 Google と同期
@@ -280,6 +297,7 @@ export default function CalendarPanel() {
             {providers.includes('google') && (
               <button
                 onClick={() => handleRevoke('google')}
+                data-help="Googleカレンダーとの連携を解除します。解除後は画面が再読み込みされます。"
                 disabled={revoking === 'google'}
                 className="flex items-center gap-1 px-3 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-700 text-xs rounded-lg font-medium transition-colors disabled:bg-gray-200 disabled:text-gray-400"
               >
@@ -296,6 +314,7 @@ export default function CalendarPanel() {
         <div className="flex gap-2 mb-4">
           <button
             onClick={() => handleViewChange('dayGridMonth')}
+            data-help="カレンダーを1か月単位の表示に切り替えます。"
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
               calendarView === 'dayGridMonth'
                 ? 'bg-blue-600 text-white'
@@ -306,6 +325,7 @@ export default function CalendarPanel() {
           </button>
           <button
             onClick={() => handleViewChange('timeGridWeek')}
+            data-help="カレンダーを1週間単位の時間割表示に切り替えます。"
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
               calendarView === 'timeGridWeek'
                 ? 'bg-blue-600 text-white'
@@ -316,6 +336,7 @@ export default function CalendarPanel() {
           </button>
           <button
             onClick={() => handleViewChange('timeGridDay')}
+            data-help="カレンダーを1日単位の時間割表示に切り替えます。"
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
               calendarView === 'timeGridDay'
                 ? 'bg-blue-600 text-white'
@@ -349,7 +370,8 @@ export default function CalendarPanel() {
                 title: info.event.title,
                 start: info.event.startStr,
                 end: info.event.endStr,
-                provider: info.event.extendedProps.provider,
+                // 'microsoft' のままだと更新・削除APIが外部カレンダーに同期しないため 'ms' に揃える
+                provider: normalizeProvider(info.event.extendedProps.provider),
                 url: info.event.url,
               })
               setEditTitle(info.event.title)
@@ -361,7 +383,9 @@ export default function CalendarPanel() {
           eventDidMount={(info) => {
             if (info.event.extendedProps.provider) {
               info.el.classList.add('cursor-pointer')
-              info.el.title = `${info.event.extendedProps.provider === 'microsoft' ? 'Microsoft' : 'Google'} カレンダー`
+              // title だとブラウザ標準のツールチップと二重表示になるため、aria-label + data-help（簡易ヘルプ）にしている
+              info.el.setAttribute('aria-label', providerLabel(info.event.extendedProps.provider))
+              info.el.setAttribute('data-help', 'クリックすると、この予定の編集画面を開きます。')
             }
           }}
           dayCellDidMount={(info) => {
@@ -380,6 +404,9 @@ export default function CalendarPanel() {
             } else {
               info.el.classList.add('cursor-pointer')
             }
+
+            // 簡易ヘルプ: ダブルクリックで予定を追加できることを案内する
+            info.el.setAttribute('data-help', '日付をダブルクリックすると、その日に予定を追加できます。')
 
             // ダブルクリック検出
             const dateStr = info.dateStr
@@ -547,6 +574,7 @@ export default function CalendarPanel() {
               </button>
               <button
                 onClick={handleAddEvent}
+                data-help="入力した内容で、選択したカレンダーに予定を追加します。"
                 disabled={!eventTitle.trim() || createEventMutation.isPending}
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium transition-colors"
               >
@@ -614,7 +642,7 @@ export default function CalendarPanel() {
               </div>
 
               <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
-                カレンダー: {editEventModal.provider === 'ms' ? 'Microsoft' : 'Google'}
+                カレンダー: {providerLabel(editEventModal.provider)}
               </div>
             </div>
 
@@ -629,6 +657,7 @@ export default function CalendarPanel() {
                   }
                 }}
                 disabled={deleteEventMutation.isPending}
+                data-help="確認のうえ、この予定を削除します。"
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white rounded-lg text-sm font-medium transition-colors"
               >
                 {deleteEventMutation.isPending ? '削除中...' : '削除'}
@@ -656,6 +685,7 @@ export default function CalendarPanel() {
                     })
                   }}
                   disabled={!editTitle.trim() || updateEventMutation.isPending}
+                  data-help="タイトルと開始・終了日時の変更を保存します。"
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium transition-colors"
                 >
                   {updateEventMutation.isPending ? '更新中...' : '更新'}

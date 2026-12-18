@@ -28,7 +28,7 @@ export default function StressCheckPage() {
   const past = periods.filter((p) => p.end_date < today)
 
   const PeriodCard = ({ period, status }: { period: StressCheckPeriod; status: 'active' | 'upcoming' | 'past' }) => (
-    <Link href={`/stress-check/${period.id}`}>
+    <Link href={`/stress-check/${period.id}`} data-help="クリックすると、このストレスチェックの回答画面を開きます。">
       <div className="bg-white rounded-xl border border-gray-200 hover:shadow-md transition-shadow p-5 cursor-pointer">
         <div className="flex items-start justify-between mb-3">
           <h3 className="font-bold text-gray-800">{period.title}</h3>

@@ -66,6 +66,7 @@ export default function NotificationsPage() {
         {unread > 0 && (
           <button
             onClick={() => readAllMut.mutate()}
+            data-help="未読の通知をすべて既読にします。"
             disabled={readAllMut.isPending}
             className="flex items-center gap-2 text-sm text-gray-500 hover:text-blue-600 transition-colors"
           >

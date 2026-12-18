@@ -131,6 +131,7 @@ export default function ComplianceChecklist() {
             {/* セクションヘッダー */}
             <button
               onClick={() => toggleSection(section.id)}
+              data-help="クリックすると、このセクションのチェック項目を開いたり閉じたりします。"
               className="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 transition-colors"
             >
               <div className="flex items-center gap-3 flex-1 text-left">
@@ -174,7 +175,7 @@ export default function ComplianceChecklist() {
                   const items = details?.items ?? []
                   return items.length > 0 ? (
                     items.map((item: ChecklistItem) => (
-                      <label key={item.id} className="flex items-start gap-3 cursor-pointer">
+                      <label key={item.id} data-help="チェックを付け外しすると、この項目の完了状況が保存されます。" className="flex items-start gap-3 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={item.is_completed ?? false}

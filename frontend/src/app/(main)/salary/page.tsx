@@ -155,11 +155,12 @@ export default function SalaryPage() {
           <div className="flex flex-wrap gap-3 items-center">
             <button
               onClick={downloadTemplate}
+              data-help="一括登録に使う CSV のひな形（テンプレート）をダウンロードします。"
               className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50"
             >
               <Download size={15} /> テンプレートCSVダウンロード
             </button>
-            <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
+            <label data-help="CSV ファイルを選ぶと、給与明細をまとめて登録・更新します。選択後すぐに実行されます。" className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
               uploading
                 ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                 : 'bg-blue-600 hover:bg-blue-700 text-white'
@@ -224,17 +225,19 @@ export default function SalaryPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={(e) => { e.stopPropagation(); download(p.id, p.year, p.month, 'xlsx') }}
+                      data-help={`${p.year}年${p.month}月分の給与明細を XLSX（Excel）形式でダウンロードします。`}
                       disabled={downloading !== null}
                       className="text-gray-400 hover:text-green-600 transition-colors"
-                      title="XLSX ダウンロード"
+                      aria-label="XLSX ダウンロード"
                     >
                       <Download size={15} />
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); download(p.id, p.year, p.month, 'pdf') }}
+                      data-help={`${p.year}年${p.month}月分の給与明細を PDF 形式でダウンロードします。`}
                       disabled={downloading !== null}
                       className="text-gray-400 hover:text-red-500 transition-colors"
-                      title="PDF ダウンロード"
+                      aria-label="PDF ダウンロード"
                     >
                       <FileText size={15} />
                     </button>
@@ -284,6 +287,7 @@ function PayslipDetail({ payslip: p, downloading, onDownload }: {
         <div className="flex gap-2">
           <button
             onClick={() => onDownload(p.id, p.year, p.month, 'xlsx')}
+            data-help="表示中の給与明細を XLSX（Excel）形式でダウンロードします。"
             disabled={downloading !== null}
             className="flex items-center gap-1.5 text-xs bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg transition-colors"
           >
@@ -291,6 +295,7 @@ function PayslipDetail({ payslip: p, downloading, onDownload }: {
           </button>
           <button
             onClick={() => onDownload(p.id, p.year, p.month, 'pdf')}
+            data-help="表示中の給与明細を PDF 形式でダウンロードします。"
             disabled={downloading !== null}
             className="flex items-center gap-1.5 text-xs bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg transition-colors"
           >

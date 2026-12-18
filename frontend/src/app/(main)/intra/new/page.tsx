@@ -31,10 +31,11 @@ const CATEGORIES = [
   { value: 'other',        label: 'その他' },
 ]
 
-const FORMAT_OPTIONS: { value: Format; label: string; desc: string }[] = [
-  { value: 'text',     label: 'テキスト',  desc: 'プレーンテキスト' },
-  { value: 'markdown', label: 'Markdown', desc: '見出し・リスト・コード対応' },
-  { value: 'html',     label: 'リッチテキスト', desc: 'ビジュアルエディタ（画像・リンク）' },
+// help: ツールチップ（data-help）に表示する説明文
+const FORMAT_OPTIONS: { value: Format; label: string; desc: string; help: string }[] = [
+  { value: 'text',     label: 'テキスト',  desc: 'プレーンテキスト', help: '装飾のない普通の文章として本文を書きます。' },
+  { value: 'markdown', label: 'Markdown', desc: '見出し・リスト・コード対応', help: '記号で見出しやリストを表すMarkdown（簡易記法）で本文を書きます。' },
+  { value: 'html',     label: 'リッチテキスト', desc: 'ビジュアルエディタ（画像・リンク）', help: 'ボタン操作で文字の装飾や画像・リンクを入れられるエディタで本文を書きます。' },
 ]
 
 // ── 画像アップロードユーティリティ ──────────────────────────────────
@@ -115,21 +116,21 @@ export default function IntraNewPage() {
       {/* ヘッダー */}
       <div className="flex items-center justify-between mb-4 shrink-0">
         <div className="flex items-center gap-3">
-          <button onClick={() => router.back()} className="text-gray-400 hover:text-white transition-colors">
+          <button onClick={() => router.back()} data-help="前の画面に戻ります。入力中の内容は保存されません。" className="text-gray-400 hover:text-white transition-colors">
             <ArrowLeft size={18} />
           </button>
           <h1 className="text-lg font-bold text-white">記事を作成</h1>
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => saveMutation.mutate(false)}
+            onClick={() => saveMutation.mutate(false)} data-help="記事を下書きとして保存し、一覧に戻ります。承認申請はまだ行いません。"
             disabled={!canSave || saveMutation.isPending}
             className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-gray-600 text-gray-300 hover:bg-gray-700 rounded-lg disabled:opacity-40"
           >
             <Save size={14} /> 下書き保存
           </button>
           <button
-            onClick={() => saveMutation.mutate(true)}
+            onClick={() => saveMutation.mutate(true)} data-help="記事を保存して承認申請を出し、一覧に戻ります。"
             disabled={!canSave || saveMutation.isPending}
             className="flex items-center gap-1.5 px-4 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg font-medium"
           >
@@ -161,7 +162,7 @@ export default function IntraNewPage() {
         {FORMAT_OPTIONS.map((f) => (
           <button
             key={f.value}
-            onClick={() => setFormat(f.value)}
+            onClick={() => setFormat(f.value)} data-help={f.help}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
               format === f.value
                 ? 'bg-blue-600 border-blue-600 text-white'
@@ -176,7 +177,8 @@ export default function IntraNewPage() {
           onClick={requestAI}
           disabled={aiLoading || !title.trim()}
           className="ml-auto flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-purple-700 hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed text-white border border-purple-600 transition-colors"
-          title="タイトルと概要からAIが本文を作成します"
+          aria-label="タイトルと概要からAIが本文を作成します"
+          data-help="タイトルと入力中の内容からAIが本文を作成し、今の本文と置き換えます。AIのAPIキーが未設定だと何も起きません。"
         >
           {aiLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
           AI本文生成
@@ -202,7 +204,7 @@ export default function IntraNewPage() {
           <div className="flex items-center justify-between mb-2 shrink-0">
             <TextImageBar onUpload={handleMdImageUpload} uploading={uploading} fileRef={fileRef} />
             <button
-              onClick={() => setMdPreview(!mdPreview)}
+              onClick={() => setMdPreview(!mdPreview)} data-help={mdPreview ? '本文の入力画面に戻ります。' : 'Markdownで書いた本文が実際にどう表示されるかを確認します。'}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                 mdPreview
                   ? 'bg-gray-700 border-gray-500 text-white'
@@ -254,6 +256,7 @@ function TextImageBar({
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
+        data-help="画像をアップロードし、表示用の記述を本文に挿入します（10MB以下）。"
         disabled={uploading}
         className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg border border-gray-600 disabled:opacity-50"
       >

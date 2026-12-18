@@ -64,7 +64,7 @@ export default function StressCheckAnalysisPage() {
             集団分析はHR・管理者のみ閲覧できます。
           </p>
           <Link
-            href="/stress-check"
+            href="/stress-check" data-help="ストレスチェックの一覧画面に戻ります。"
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-sm font-medium transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -88,7 +88,7 @@ export default function StressCheckAnalysisPage() {
     <div className="p-6 max-w-5xl mx-auto">
       {/* 戻るリンク */}
       <Link
-        href="/stress-check"
+        href="/stress-check" data-help="ストレスチェックの一覧画面に戻ります。"
         className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-5 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />

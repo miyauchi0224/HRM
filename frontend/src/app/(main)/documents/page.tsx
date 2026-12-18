@@ -211,7 +211,7 @@ export default function DocumentsPage() {
         </h1>
         {isHR && (
           <button
-            onClick={() => setShowNewDoc(true)}
+            onClick={() => setShowNewDoc(true)} data-help="タイトル・カテゴリ・公開範囲を指定して、新しいドキュメントを登録するフォームを開きます。"
             className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
           >
             <Plus size={16} />
@@ -306,7 +306,7 @@ export default function DocumentsPage() {
 
             <div className="flex gap-3 mt-6">
               <button
-                onClick={handleCreate}
+                onClick={handleCreate} data-help="入力した内容でドキュメントを登録します。ファイルは作成後に一覧のUPボタンから追加します。"
                 disabled={createMut.isPending}
                 className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
               >
@@ -335,7 +335,7 @@ export default function DocumentsPage() {
             <nav className="p-2 space-y-0.5">
               {/* 全件表示 */}
               <button
-                onClick={() => setSelectedCategory(null)}
+                onClick={() => setSelectedCategory(null)} data-help="カテゴリの絞り込みを解除して、すべてのドキュメントを表示します。"
                 className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
                   selectedCategory === null
                     ? 'bg-blue-600 text-white'
@@ -355,7 +355,7 @@ export default function DocumentsPage() {
               {categories.map((cat) => (
                 <button
                   key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
+                  onClick={() => setSelectedCategory(cat.id)} data-help={`「${cat.name}」カテゴリのドキュメントだけを表示します。`}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
                     selectedCategory === cat.id
                       ? 'bg-blue-600 text-white'
@@ -541,7 +541,7 @@ function DocumentCard({
           {lf && (
             <button
               onClick={onDownload}
-              title="最新版をダウンロード"
+              aria-label="最新版をダウンロード" data-help="このドキュメントの最新バージョンのファイルをダウンロードします。"
               className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors text-xs font-medium"
             >
               <Download size={14} />
@@ -555,7 +555,7 @@ function DocumentCard({
               <button
                 onClick={() => uploadRef.current?.click()}
                 disabled={isUploading}
-                title="新バージョンをアップロード（ドラッグ＆ドロップも可）"
+                aria-label="新バージョンをアップロード（ドラッグ＆ドロップも可）" data-help="ファイルを選んで新しいバージョンとして登録します。カードへのドラッグ＆ドロップでも登録できます。"
                 className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors text-xs font-medium disabled:opacity-50"
               >
                 <Upload size={14} />

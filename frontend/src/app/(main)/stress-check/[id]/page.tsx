@@ -158,7 +158,7 @@ export default function StressCheckFormPage() {
             結果は人事担当者が確認します。
           </p>
           <button
-            onClick={() => router.push('/stress-check')}
+            onClick={() => router.push('/stress-check')} data-help="ストレスチェックの一覧画面に戻ります。"
             className="flex items-center gap-2 mx-auto px-6 py-3 bg-rose-500 hover:bg-rose-600 text-white rounded-lg font-medium"
           >
             一覧に戻る
@@ -281,7 +281,7 @@ export default function StressCheckFormPage() {
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => saveMutation.mutate()}
+              onClick={() => saveMutation.mutate()} data-help="ここまでの回答を保存します。提出はまだ行われません。"
               disabled={saveMutation.isPending || answeredCount === 0}
               className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40"
             >
@@ -297,7 +297,7 @@ export default function StressCheckFormPage() {
               {answeredCount}/{totalQuestions}問 回答済み
             </span>
             <button
-              onClick={handleSubmit}
+              onClick={handleSubmit} data-help="回答を提出します。未回答があると提出できず、提出後は変更できません。"
               disabled={submitMutation.isPending}
               className="flex items-center gap-2 px-6 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
             >

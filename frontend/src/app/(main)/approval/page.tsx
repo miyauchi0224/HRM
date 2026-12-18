@@ -187,7 +187,7 @@ export default function ApprovalPage() {
           </div>
         </div>
         <button
-          onClick={openNew}
+          onClick={openNew} data-help="稟議（りんぎ：社内の承認申請）の起案フォームを開きます。承認ルートは自動で設定されます。"
           className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
         >
           <Plus size={18} /> 新規起案
@@ -262,7 +262,7 @@ export default function ApprovalPage() {
                         {/* 添付ファイル件数 */}
                         {req.file_attachments?.length > 0 && (
                           <button
-                            onClick={() => setExpandedId(isExpanded ? null : req.id)}
+                            onClick={() => setExpandedId(isExpanded ? null : req.id)} data-help="この申請の添付ファイル一覧を開いたり閉じたりします。"
                             className="mt-2 flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800"
                           >
                             <Paperclip size={12} />
@@ -272,7 +272,7 @@ export default function ApprovalPage() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {/* ファイル添付ボタン */}
-                        <label className={`flex items-center gap-1 text-xs px-2 py-1.5 rounded border cursor-pointer transition-colors ${
+                        <label data-help="ファイルを選んで、この申請に資料を添付（アップロード）します。" className={`flex items-center gap-1 text-xs px-2 py-1.5 rounded border cursor-pointer transition-colors ${
                           attachUploading === req.id
                             ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                             : 'border-indigo-200 text-indigo-600 hover:bg-indigo-50'
@@ -289,19 +289,19 @@ export default function ApprovalPage() {
                         </label>
                         {req.status === 'draft' && (
                           <button
-                            onClick={() => submitMut.mutate(req.id)}
+                            onClick={() => submitMut.mutate(req.id)} data-help="下書きの稟議を提出し、承認者による審査を開始します。"
                             className="text-xs bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg hover:bg-indigo-200"
                           >申請</button>
                         )}
                         {req.status === 'pending' && (
                           <button
-                            onClick={() => setSelected(req)}
+                            onClick={() => setSelected(req)} data-help="申請内容を確認し、コメントを付けて承認または却下する画面を開きます。"
                             className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-lg hover:bg-green-200"
                           >承認/却下</button>
                         )}
                         {['draft', 'pending'].includes(req.status) && req.applicant_name === user?.full_name && (
                           <button
-                            onClick={() => withdrawMut.mutate(req.id)}
+                            onClick={() => withdrawMut.mutate(req.id)} data-help="自分が起案した申請を取り下げます。下書き・審査中のときだけ使えます。"
                             className="text-xs bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg hover:bg-gray-200"
                           >取り下げ</button>
                         )}
@@ -323,14 +323,14 @@ export default function ApprovalPage() {
                             <button
                               onClick={() => downloadAttachment(req.id, att.id, att.file_name)}
                               className="text-indigo-500 hover:text-indigo-700 ml-1"
-                              title="ダウンロード"
+                              aria-label="ダウンロード" data-help="この添付ファイルを自分のパソコンに保存します。"
                             >
                               <Download size={13} />
                             </button>
                             <button
                               onClick={() => confirm('削除しますか？') && deleteAttachMut.mutate({ reqId: req.id, attachId: att.id })}
                               className="text-gray-300 hover:text-red-400 ml-1"
-                              title="削除"
+                              aria-label="削除" data-help="この添付ファイルを申請から削除します。確認メッセージが表示されます。"
                             >
                               <X size={12} />
                             </button>
@@ -400,7 +400,7 @@ export default function ApprovalPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">添付ファイル（見積書・資料など）</label>
                 <div
                   className="border-2 border-dashed border-gray-300 rounded-lg p-3 cursor-pointer hover:border-indigo-400 transition-colors"
-                  onClick={() => newAttachRef.current?.click()}
+                  onClick={() => newAttachRef.current?.click()} data-help="添付する資料を選びます（複数可）。選んだファイルは下書き保存のときに一緒にアップロードされます。"
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
                     e.preventDefault()
@@ -426,7 +426,7 @@ export default function ApprovalPage() {
                     {pendingFiles.map((f, i) => (
                       <li key={i} className="flex items-center justify-between text-xs bg-gray-50 rounded px-2 py-1">
                         <span className="truncate text-gray-700">{f.name} <span className="text-gray-400">({(f.size / 1024).toFixed(0)} KB)</span></span>
-                        <button onClick={() => setPendingFiles((prev) => prev.filter((_, j) => j !== i))} className="ml-2 text-gray-400 hover:text-red-500">×</button>
+                        <button onClick={() => setPendingFiles((prev) => prev.filter((_, j) => j !== i))} data-help="このファイルを添付予定の一覧から外します。" className="ml-2 text-gray-400 hover:text-red-500">×</button>
                       </li>
                     ))}
                   </ul>
@@ -469,7 +469,7 @@ export default function ApprovalPage() {
                   content: form.content,
                   approver_ids: defaultSteps.map((s) => s.employee_id),
                 })}
-                disabled={!form.title || !form.content}
+                disabled={!form.title || !form.content} data-help="入力内容を下書きとして保存します（件名と申請内容が必要）。保存後に一覧の「申請」で提出します。"
                 className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
               >下書き保存</button>
             </div>
@@ -561,12 +561,12 @@ function DecideModal({ req, onClose, onDecide, isPending }: {
         <div className="flex gap-3 mt-4">
           <button onClick={onClose} disabled={isPending} className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg text-sm disabled:opacity-50">キャンセル</button>
           <button
-            onClick={() => handleDecide('rejected')}
+            onClick={() => handleDecide('rejected')} data-help="この申請を却下します。理由（コメント）の入力が必要です。"
             disabled={isPending || !comment.trim()}
             className="flex-1 bg-red-500 text-white py-2 rounded-lg text-sm hover:bg-red-600 disabled:opacity-50"
           >{isPending ? '処理中...' : '却下'}</button>
           <button
-            onClick={() => handleDecide('approved')}
+            onClick={() => handleDecide('approved')} data-help="この申請を承認します。理由（コメント）の入力が必要です。"
             disabled={isPending || !comment.trim()}
             className="flex-1 bg-green-600 text-white py-2 rounded-lg text-sm hover:bg-green-700 disabled:opacity-50"
           >{isPending ? '処理中...' : '承認'}</button>

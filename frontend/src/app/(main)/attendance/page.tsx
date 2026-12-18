@@ -9,6 +9,7 @@ import {
   ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Check, ShieldAlert,
   GanttChartSquare, CheckCircle2, Circle,
 } from 'lucide-react'
+import WorksheetConfirm, { type WorksheetPreview, type WorksheetCommitResult } from './components/WorksheetConfirm'
 
 type AttendanceStatus = 'not_started' | 'working' | 'break' | 'done'
 type Tab = 'clock' | 'export' | 'upload' | 'projects' | 'overtime36' | 'gantt'
@@ -68,6 +69,9 @@ export default function AttendancePage() {
   const { data: records = [] } = useQuery<any[]>({
     queryKey: ['attendance', yearMonth],
     queryFn: () => api.get(`/api/v1/attendance/?year_month=${yearMonth}`).then((r) => r.data.results ?? r.data),
+    // API は新しい日付順で返すので、画面では日付の昇順（1日 → 月末）に並べ替える
+    // select = 取得したデータを画面用に加工するオプション。"YYYY-MM-DD" は文字列比較でそのまま日付順になる
+    select: (rows) => [...rows].sort((a, b) => a.date.localeCompare(b.date)),
   })
 
   const { data: projects = [] } = useQuery<any[]>({
@@ -176,13 +180,14 @@ export default function AttendancePage() {
 
   const status = getStatus()
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'clock',      label: '打刻' },
-    { key: 'export',     label: 'エクスポート' },
-    { key: 'upload',     label: 'アップロード' },
-    { key: 'projects',   label: 'プロジェクト' },
-    { key: 'gantt',      label: 'ガントチャート' },
-    ...(isManager ? [{ key: 'overtime36' as Tab, label: '36協定状況' }] : []),
+  // help = タブにカーソルを乗せたときに表示する簡易ヘルプ（data-help 属性）
+  const tabs: { key: Tab; label: string; help: string }[] = [
+    { key: 'clock',      label: '打刻',           help: '出勤・退勤の打刻と、月ごとの勤怠一覧の確認・修正ができます。' },
+    { key: 'export',     label: 'エクスポート',   help: '勤怠データを CSV・PDF・XLSX（Excel）形式でダウンロードできます。' },
+    { key: 'upload',     label: 'アップロード',   help: 'XLSX（OC作業表）または CSV ファイルから、勤怠をまとめて登録・更新できます。' },
+    { key: 'projects',   label: 'プロジェクト',   help: 'プロジェクト（件番・名称・管理者）の一覧表示と、追加・編集・削除ができます。' },
+    { key: 'gantt',      label: 'ガントチャート', help: 'プロジェクトごとのタスクと日程を、ガントチャート（横棒の工程表）で管理できます。' },
+    ...(isManager ? [{ key: 'overtime36' as Tab, label: '36協定状況', help: '社員ごとの月間・年間の残業時間と、36協定の基準に対する状態を確認できます。上司・人事などの権限がある人にだけ表示されます。' }] : []),
   ]
 
   return (
@@ -191,10 +196,11 @@ export default function AttendancePage() {
 
       {/* タブ */}
       <div className="flex gap-1 mb-6 border-b border-gray-200">
-        {tabs.map(({ key, label }) => (
+        {tabs.map(({ key, label, help }) => (
           <button
             key={key}
             onClick={() => setActiveTab(key)}
+            data-help={help}
             className={`px-5 py-2 text-sm font-medium rounded-t-lg transition-colors ${
               activeTab === key
                 ? 'bg-white border border-b-white border-gray-200 text-blue-600 -mb-px'
@@ -244,6 +250,7 @@ export default function AttendancePage() {
               {status === 'not_started' && (
                 <button
                   onClick={() => clockInMutation.mutate()}
+                  data-help="本日の出勤を打刻（記録）します。"
                   disabled={clockInMutation.isPending}
                   className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-medium py-3 rounded-lg transition-colors"
                 >
@@ -266,6 +273,7 @@ export default function AttendancePage() {
                   </div>
                   <button
                     onClick={() => clockOutMutation.mutate()}
+                    data-help="上で入力した休憩時間（分）を付けて、本日の退勤を打刻（記録）します。"
                     disabled={clockOutMutation.isPending}
                     className="w-full flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 disabled:bg-red-300 text-white font-medium py-3 rounded-lg transition-colors"
                   >
@@ -287,6 +295,7 @@ export default function AttendancePage() {
           <div className="flex items-center gap-3 mb-4">
             <button
               onClick={() => setYearMonth((ym) => addMonths(ym, -1))}
+              data-help="前の月の勤怠一覧を表示します。"
               className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors"
             >
               <ChevronLeft size={18} />
@@ -296,6 +305,7 @@ export default function AttendancePage() {
             </span>
             <button
               onClick={() => setYearMonth((ym) => addMonths(ym, 1))}
+              data-help="次の月の勤怠一覧を表示します。"
               className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors"
             >
               <ChevronRight size={18} />
@@ -303,6 +313,7 @@ export default function AttendancePage() {
             {yearMonth !== today.slice(0, 7) && (
               <button
                 onClick={() => setYearMonth(today.slice(0, 7))}
+                data-help="今月の勤怠一覧に戻ります。"
                 className="text-xs text-blue-600 hover:underline"
               >
                 今月に戻る
@@ -347,7 +358,7 @@ export default function AttendancePage() {
                                     : isSaturday            ? 'text-blue-600 font-semibold'
                                     :                         'text-gray-600'
                     return (
-                    <tr key={r.id} className={`border-b border-gray-50 ${rowBg}`} onDoubleClick={() => editId !== r.id && startEdit(r)} title="ダブルクリックで編集">
+                    <tr key={r.id} className={`border-b border-gray-50 ${rowBg}`} onDoubleClick={() => editId !== r.id && startEdit(r)} data-help={editId !== r.id ? 'この行をダブルクリックすると、時刻・休憩・プロジェクト・備考を編集できます。' : undefined}>
                       {editId === r.id ? (
                         <>
                           {/* 編集行 */}
@@ -427,6 +438,7 @@ export default function AttendancePage() {
                                   <span className="text-xs text-gray-400">分</span>
                                   <button
                                     onClick={() => removeProjectEntry(idx)}
+                                    data-help="このプロジェクトの作業時間の行を取り除きます（保存するまで確定しません）。"
                                     className="text-gray-300 hover:text-red-400"
                                   >
                                     <X size={12} />
@@ -435,6 +447,7 @@ export default function AttendancePage() {
                               ))}
                               <button
                                 onClick={addProjectEntry}
+                                data-help="プロジェクトと作業時間（分）を入力する行を1つ追加します。"
                                 className="flex items-center gap-0.5 text-xs text-blue-500 hover:text-blue-700"
                               >
                                 <Plus size={11} /> 追加
@@ -464,14 +477,16 @@ export default function AttendancePage() {
                                 onClick={saveEdit}
                                 disabled={updateMutation.isPending}
                                 className="p-1 text-blue-600 hover:bg-blue-50 rounded disabled:opacity-50"
-                                title="保存"
+                                aria-label="保存"
+                                data-help="この日の勤怠の変更内容を保存します。"
                               >
                                 <Check size={14} />
                               </button>
                               <button
                                 onClick={() => setEditId(null)}
                                 className="p-1 text-gray-400 hover:bg-gray-100 rounded"
-                                title="キャンセル"
+                                aria-label="キャンセル"
+                                data-help="変更を保存せずに編集をやめます。"
                               >
                                 <X size={14} />
                               </button>
@@ -512,7 +527,7 @@ export default function AttendancePage() {
                           </td>
                           <td className="py-2 text-xs text-gray-500 max-w-[160px]">
                             {r.note
-                              ? <span className="truncate block" title={r.note}>{r.note}</span>
+                              ? <span className="truncate block" data-help={r.note}>{r.note}</span>
                               : '—'}
                           </td>
                           <td className="py-2 text-xs">
@@ -529,7 +544,8 @@ export default function AttendancePage() {
                             <button
                               onClick={() => startEdit(r)}
                               className="p-1 text-gray-300 hover:text-blue-500 transition-colors"
-                              title="編集"
+                              aria-label="編集"
+                              data-help="この日の時刻・休憩・プロジェクト・備考を編集できる状態にします。"
                             >
                               <Pencil size={13} />
                             </button>
@@ -555,10 +571,17 @@ export default function AttendancePage() {
 
       {/* === タブ: アップロード === */}
       {activeTab === 'upload' && (
-        <UploadPanel onSuccess={() => {
-          qc.invalidateQueries({ queryKey: ['attendance'] })
-          setActiveTab('clock')
-        }} />
+        <UploadPanel
+          onSuccess={() => {
+            qc.invalidateQueries({ queryKey: ['attendance'] })
+            setActiveTab('clock')
+          }}
+          onRegistered={() => {
+            // 勤怠とプロジェクトの一覧を再取得させる（キャッシュを無効化）
+            qc.invalidateQueries({ queryKey: ['attendance'] })
+            qc.invalidateQueries({ queryKey: ['projects'] })
+          }}
+        />
       )}
 
       {/* === タブ: プロジェクト === */}
@@ -642,6 +665,7 @@ function ExportPanel() {
         <div className="flex gap-3">
           <button
             onClick={() => download(`/api/v1/attendance/csv-export/?year_month=${yearMonth}`, 'csv')}
+            data-help="指定した対象月の勤怠データを CSV ファイルでダウンロードします。"
             disabled={loading !== null}
             className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white text-sm font-medium py-2.5 rounded-lg transition-colors"
           >
@@ -651,6 +675,7 @@ function ExportPanel() {
 
           <button
             onClick={() => download(`/api/v1/attendance/pdf-export/?year_month=${yearMonth}`, 'pdf')}
+            data-help="指定した対象月の勤怠データを PDF ファイルでダウンロードします。"
             disabled={loading !== null}
             className="flex-1 flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white text-sm font-medium py-2.5 rounded-lg transition-colors"
           >
@@ -684,6 +709,7 @@ function ExportPanel() {
 
         <button
           onClick={() => download(`/api/v1/attendance/template/?year=${year}`, 'xlsx')}
+          data-help="指定した年度の1年分の勤怠表（月別シート）を Excel 形式でダウンロードします。"
           disabled={loading !== null}
           className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm font-medium py-2.5 rounded-lg transition-colors"
         >
@@ -696,22 +722,57 @@ function ExportPanel() {
 }
 
 // ===== アップロードパネル =====
-function UploadPanel({ onSuccess }: { onSuccess: () => void }) {
+// onSuccess    … CSV の即時登録が終わったとき（打刻タブへ戻る）
+// onRegistered … 作業表の確認画面から登録が終わったとき（結果を表示したいのでタブは移動しない）
+function UploadPanel({ onSuccess, onRegistered }: { onSuccess: () => void; onRegistered: () => void }) {
   const [file, setFile]       = useState<File | null>(null)
   const [result, setResult]   = useState<{ created: number; updated: number; errors: string[] } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState<string | null>(null)
+  // 作業表（XLSX）を解析した結果。値が入っている間は確認画面を表示する
+  const [preview, setPreview] = useState<WorksheetPreview | null>(null)
+  // 確認画面で登録した結果
+  const [worksheetResult, setWorksheetResult] = useState<WorksheetCommitResult | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  // 確認画面で管理者を手動選択するための社員一覧（確認画面を開いたときだけ取得）
+  const { data: employees = [] } = useQuery<any[]>({
+    queryKey: ['employees-for-project'],
+    queryFn: () => api.get('/api/v1/employees/?for_project=true').then((r) => r.data.results ?? r.data),
+    enabled: preview !== null,
+  })
+
+  const resetFile = () => {
+    setFile(null)
+    if (fileRef.current) fileRef.current.value = ''
+  }
 
   const handleUpload = async () => {
     if (!file) return
     setLoading(true)
     setResult(null)
+    setWorksheetResult(null)
     setError(null)
 
     const form = new FormData()
     form.append('file', file)
 
+    // XLSX（OC作業表）はすぐには登録せず、まず解析だけ行って確認画面を表示する
+    if (file.name.toLowerCase().endsWith('.xlsx')) {
+      try {
+        const res = await api.post('/api/v1/attendance/worksheet-preview/', form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
+        setPreview(res.data)
+      } catch (e: any) {
+        setError(e.response?.data?.error ?? '作業表の読み込みに失敗しました')
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
+
+    // CSV は従来どおり即時登録
     try {
       const res = await api.post('/api/v1/attendance/upload/', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -725,6 +786,23 @@ function UploadPanel({ onSuccess }: { onSuccess: () => void }) {
     } finally {
       setLoading(false)
     }
+  }
+
+  // ── 確認画面（作業表の解析結果があるとき） ──
+  if (preview) {
+    return (
+      <WorksheetConfirm
+        preview={preview}
+        employees={employees}
+        onCancel={() => setPreview(null)}
+        onDone={(res) => {
+          setWorksheetResult(res)
+          setPreview(null)
+          resetFile()
+          onRegistered()
+        }}
+      />
+    )
   }
 
   return (
@@ -741,7 +819,7 @@ function UploadPanel({ onSuccess }: { onSuccess: () => void }) {
           <p className="font-semibold mb-2">対応フォーマット</p>
           <p className="mb-1">
             <span className="font-medium">XLSX：</span>
-            OC作業表テンプレート（年度エクスポートで取得したファイル）
+            OC作業表。プロジェクト（件番・件名・管理者）と勤怠を読み取り、確認画面で内容を確認してから登録します
           </p>
           <p>
             <span className="font-medium">CSV：</span>
@@ -752,6 +830,7 @@ function UploadPanel({ onSuccess }: { onSuccess: () => void }) {
         <div
           className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center mb-4 cursor-pointer hover:border-blue-400 transition-colors"
           onClick={() => fileRef.current?.click()}
+          data-help="クリックしてファイルを選ぶか、ここへドラッグ＆ドロップします（.xlsx / .csv）。"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault()
@@ -779,12 +858,38 @@ function UploadPanel({ onSuccess }: { onSuccess: () => void }) {
 
         <button
           onClick={handleUpload}
+          data-help={!file
+            ? 'ファイルを選ぶと押せます。XLSX は確認画面へ進み、CSV はすぐに登録されます。'
+            : file.name.toLowerCase().endsWith('.xlsx')
+              ? '作業表を読み取り、登録前の確認画面を表示します。この時点ではまだ登録されません。'
+              : 'CSV の内容で勤怠をすぐに登録・更新します。'}
           disabled={!file || loading}
           className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-medium py-3 rounded-lg transition-colors"
         >
           <Upload size={16} />
-          {loading ? 'アップロード中...' : 'アップロード'}
+          {loading ? '読み込み中...' : file?.name.toLowerCase().endsWith('.xlsx') ? '内容を確認する' : 'アップロード'}
         </button>
+
+        {/* 作業表（確認画面経由）の登録結果 */}
+        {worksheetResult && (
+          <div className={`mt-4 p-4 rounded-lg text-sm ${worksheetResult.warnings.length > 0 ? 'bg-yellow-50 border border-yellow-200' : 'bg-green-50 border border-green-200'}`}>
+            <p className="font-semibold mb-1">✓ 登録が完了しました</p>
+            <p className="text-gray-600">
+              プロジェクト: 新規 {worksheetResult.projects_created}件 / 更新 {worksheetResult.projects_updated}件
+              　管理者: {worksheetResult.managers_registered}件
+            </p>
+            <p className="text-gray-600">
+              勤怠: 新規 {worksheetResult.attendance_created}日 / 更新 {worksheetResult.attendance_updated}日
+            </p>
+            {worksheetResult.warnings.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {worksheetResult.warnings.map((w, i) => (
+                  <li key={i} className="text-yellow-800 text-xs">{w}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {result && (
           <div className={`mt-4 p-4 rounded-lg text-sm ${result.errors.length > 0 ? 'bg-yellow-50 border border-yellow-200' : 'bg-green-50 border border-green-200'}`}>
@@ -872,6 +977,7 @@ function ProjectsPanel() {
         <h2 className="font-semibold text-gray-700">プロジェクト一覧</h2>
         <button
           onClick={() => setShowNew(true)}
+          data-help="プロジェクト（件番・名称・管理者）を新しく登録する画面を開きます。"
           className="flex items-center gap-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg"
         >
           <Plus size={14} /> 追加
@@ -952,12 +1058,14 @@ function ProjectsPanel() {
                         <div className="flex gap-1.5">
                           <button
                             onClick={() => updateMut.mutate({ id: p.id, data: editData })}
+                            data-help="このプロジェクトの変更内容を保存します。"
                             className="p-1 text-blue-600 hover:bg-blue-50 rounded"
                           >
                             <Check size={14} />
                           </button>
                           <button
                             onClick={() => setEditId(null)}
+                            data-help="変更を保存せずに編集をやめます。"
                             className="p-1 text-gray-400 hover:bg-gray-100 rounded"
                           >
                             <X size={14} />
@@ -990,12 +1098,14 @@ function ProjectsPanel() {
                         <div className="flex gap-1.5">
                           <button
                             onClick={() => startEdit(p)}
+                            data-help="このプロジェクトを、この行の中で編集できる状態にします。"
                             className="p-1 text-gray-300 hover:text-blue-500 transition-colors"
                           >
                             <Pencil size={13} />
                           </button>
                           <button
                             onClick={() => confirm('このプロジェクトを削除しますか？') && deleteMut.mutate(p.id)}
+                            data-help="このプロジェクトを削除します（確認メッセージが表示されます）。"
                             className="p-1 text-gray-300 hover:text-red-500 transition-colors"
                           >
                             <Trash2 size={13} />
@@ -1138,6 +1248,7 @@ function NewProjectModal({
           </button>
           <button
             onClick={save}
+            data-help="入力した内容でプロジェクトを登録します。件番・プロジェクト名・主管理者が必須です。"
             disabled={!code.trim() || !name.trim() || primaryManagers.length === 0 || saving}
             className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium"
           >
@@ -1247,11 +1358,11 @@ function GanttPanel() {
                   <span className="ml-3 text-gray-500 text-xs">{project.start_date} 〜 {project.end_date}</span>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={downloadTemplate} className="text-xs border border-gray-300 px-2 py-1 rounded hover:bg-gray-50">テンプレートDL</button>
-                  <button onClick={() => importRef.current?.click()} className="text-xs border border-blue-300 text-blue-600 px-2 py-1 rounded hover:bg-blue-50">CSV一括登録</button>
+                  <button onClick={downloadTemplate} data-help="タスクを一括登録するための CSV のひな形（テンプレート）をダウンロードします。" className="text-xs border border-gray-300 px-2 py-1 rounded hover:bg-gray-50">テンプレートDL</button>
+                  <button onClick={() => importRef.current?.click()} data-help="選んだ CSV ファイルの内容で、このプロジェクトのタスクをまとめて登録します。選択後すぐに実行されます。" className="text-xs border border-blue-300 text-blue-600 px-2 py-1 rounded hover:bg-blue-50">CSV一括登録</button>
                   <input ref={importRef} type="file" accept=".csv" className="hidden"
                     onChange={e => { const f = e.target.files?.[0]; if (f) { const fd = new FormData(); fd.append('file', f); importMut.mutate(fd) } }} />
-                  <button onClick={() => setShowTaskForm(true)} className="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700">+ タスク追加</button>
+                  <button onClick={() => setShowTaskForm(true)} data-help="このプロジェクトに作業項目（タスク）を追加する入力フォームを開きます。" className="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700">+ タスク追加</button>
                 </div>
               </div>
             </div>
@@ -1306,8 +1417,8 @@ function GanttPanel() {
                             </div>
                           </td>
                           <td className="px-3 py-2 text-right">
-                            <button onClick={() => { setEditTask(task); setTaskForm({ title: task.title, start_date: task.start_date ?? '', end_date: task.end_date ?? '', status: task.status, progress: task.progress, assignee: task.assignee ?? '', description: task.description }) }} className="p-1 text-gray-400 hover:text-blue-500"><Pencil size={12} /></button>
-                            <button onClick={() => { if (confirm('削除しますか？')) deleteTaskMut.mutate(task.id) }} className="p-1 text-gray-400 hover:text-red-500"><Trash2 size={12} /></button>
+                            <button onClick={() => { setEditTask(task); setTaskForm({ title: task.title, start_date: task.start_date ?? '', end_date: task.end_date ?? '', status: task.status, progress: task.progress, assignee: task.assignee ?? '', description: task.description }) }} data-help="このタスクの内容を編集するフォームを開きます。" className="p-1 text-gray-400 hover:text-blue-500"><Pencil size={12} /></button>
+                            <button onClick={() => { if (confirm('削除しますか？')) deleteTaskMut.mutate(task.id) }} data-help="このタスクを削除します（確認メッセージが表示されます）。" className="p-1 text-gray-400 hover:text-red-500"><Trash2 size={12} /></button>
                           </td>
                         </tr>
                       )
@@ -1360,6 +1471,7 @@ function GanttPanel() {
                     editTask ? updateTaskMut.mutate({ id: editTask.id, data: payload }) : createTaskMut.mutate(payload)
                   }}
                   disabled={!taskForm.title}
+                  data-help={editTask ? '入力した内容でこのタスクを更新します。' : '入力した内容でタスクを追加します。タスク名は必須です。'}
                   className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-xs rounded-lg font-medium"
                 >
                   {editTask ? '更新' : '追加'}

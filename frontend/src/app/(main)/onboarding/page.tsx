@@ -186,7 +186,7 @@ function EmployeeView() {
                       {items.map((item) => (
                         <li key={item.id}>
                           <button
-                            onClick={() => toggleTask(item)}
+                            onClick={() => toggleTask(item)} data-help="クリックするとタスクを完了済みにします。もう一度押すと未完了に戻せます。"
                             disabled={completeMut.isPending || uncompleteMut.isPending}
                             className="flex items-start gap-2 w-full text-left group"
                           >
@@ -341,7 +341,7 @@ function HRView() {
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-bold text-gray-700">アサイン一覧</h2>
           <button
-            onClick={() => setShowAssignModal(true)}
+            onClick={() => setShowAssignModal(true)} data-help="テンプレートと対象社員を選んで、オンボーディング（入社時の受け入れ手続き）を割り当てる画面を開きます。"
             className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3 py-1.5 rounded-lg transition-colors"
           >
             <Plus size={15} />
@@ -450,7 +450,7 @@ function HRView() {
                 キャンセル
               </button>
               <button
-                onClick={handleAssign}
+                onClick={handleAssign} data-help="選んだテンプレートのタスク一式を、対象の社員に割り当てます。"
                 disabled={
                   !selectedTemplateId ||
                   !selectedEmployeeId ||

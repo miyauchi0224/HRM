@@ -103,6 +103,7 @@ export default function EvaluationPage() {
                     questions.forEach((q) => { if (!init[q.id]) init[q.id] = { score: 3, comment: '' } })
                     setScores(init)
                   }}
+                  data-help="この評価の入力画面を開きます。各項目を1〜5点で採点できます。"
                   className="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700"
                 >
                   評価入力
@@ -199,11 +200,11 @@ export default function EvaluationPage() {
             <div className="flex gap-3 mt-6">
               <button onClick={() => setSelectedEval(null)} className="flex-1 border text-gray-700 py-2 rounded-lg text-sm">閉じる</button>
               <button
-                onClick={() => saveMut.mutate({ id: selectedEval.id, scores })}
+                onClick={() => saveMut.mutate({ id: selectedEval.id, scores })} data-help="入力中の点数とコメントを保存します。提出はまだ行われません。"
                 className="flex-1 border border-indigo-600 text-indigo-600 py-2 rounded-lg text-sm hover:bg-indigo-50"
               >保存</button>
               <button
-                onClick={() => { saveMut.mutate({ id: selectedEval.id, scores }); submitMut.mutate(selectedEval.id) }}
+                onClick={() => { saveMut.mutate({ id: selectedEval.id, scores }); submitMut.mutate(selectedEval.id) }} data-help="点数とコメントを保存して評価を提出し、提出済の一覧に移します。"
                 className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 flex items-center justify-center gap-2"
               ><Send size={14} /> 提出</button>
             </div>

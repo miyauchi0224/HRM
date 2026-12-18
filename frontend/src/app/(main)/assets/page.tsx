@@ -11,6 +11,7 @@ interface Asset {
   status: string; condition: string; assigned_to_name: string | null
   assigned_at: string | null; purchase_date: string | null; purchase_price: number | null
   warranty_expiry: string | null; location: string; note: string
+  useful_life_years: number | null
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
@@ -30,7 +31,8 @@ export default function AssetsPage() {
   const importRef = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState({
     asset_number: '', name: '', serial_number: '', model: '',
-    manufacturer: '', location: '', purchase_price: '', note: ''
+    manufacturer: '', location: '', purchase_price: '', note: '',
+    purchase_date: '', useful_life_years: '',
   })
 
   const { data: assets = [], isLoading } = useQuery<Asset[]>({
@@ -98,14 +100,15 @@ export default function AssetsPage() {
         </div>
         {user?.role && ['hr', 'admin'].includes(user.role) && (
           <div className="flex gap-2">
-            <button onClick={downloadTemplate} className="flex items-center gap-1 border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 text-sm">
+            <button onClick={downloadTemplate} data-help="CSV一括登録用のひな形ファイル（asset_template.csv）をダウンロードします。" className="flex items-center gap-1 border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 text-sm">
               <Download size={14} /> テンプレート
             </button>
-            <button onClick={() => importRef.current?.click()} className="flex items-center gap-1 border border-indigo-300 text-indigo-700 px-3 py-2 rounded-lg hover:bg-indigo-50 text-sm">
+            <button onClick={() => importRef.current?.click()} data-help="CSVファイルを選んで、資産をまとめて登録・更新します。" className="flex items-center gap-1 border border-indigo-300 text-indigo-700 px-3 py-2 rounded-lg hover:bg-indigo-50 text-sm">
               <Upload size={14} /> CSV一括登録
             </button>
             <button
               onClick={() => setShowNew(true)}
+              data-help="資産を1件登録するための入力画面を開きます。"
               className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 text-sm"
             >
               <Plus size={16} /> 資産登録
@@ -179,12 +182,14 @@ export default function AssetsPage() {
                             {asset.status === 'available' && (
                               <button
                                 onClick={() => setAssignTarget(asset)}
+                                data-help="貸出先の社員を選ぶ画面を開きます。"
                                 className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200"
                               >貸出</button>
                             )}
                             {asset.status === 'in_use' && (
                               <button
                                 onClick={() => returnMut.mutate(asset.id)}
+                                data-help="この資産を返却済みにします。押すとすぐに実行されます。"
                                 className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200"
                               >返却</button>
                             )}
@@ -212,13 +217,27 @@ export default function AssetsPage() {
               <input className="border rounded-lg px-3 py-2 text-sm" placeholder="メーカー" value={form.manufacturer} onChange={(e) => setForm({ ...form, manufacturer: e.target.value })} />
               <input className="border rounded-lg px-3 py-2 text-sm" placeholder="シリアル番号" value={form.serial_number} onChange={(e) => setForm({ ...form, serial_number: e.target.value })} />
               <input type="number" className="border rounded-lg px-3 py-2 text-sm" placeholder="購入金額（円）" value={form.purchase_price} onChange={(e) => setForm({ ...form, purchase_price: e.target.value })} />
+              {/* 購入日と耐用年数は、経営管理（PL・BS）の減価償却の計算に使う */}
+              <label className="text-xs text-gray-500">購入日
+                <input type="date" className="border rounded-lg px-3 py-2 text-sm w-full text-gray-900" value={form.purchase_date} onChange={(e) => setForm({ ...form, purchase_date: e.target.value })} />
+              </label>
+              <label className="text-xs text-gray-500" data-help="資産を使える年数の目安です（例: パソコンは4年）。入力すると、購入金額をこの年数に分けて毎月の費用（減価償却費）として経営管理のPLに集計します。">耐用年数（年）
+                <input type="number" min={1} className="border rounded-lg px-3 py-2 text-sm w-full text-gray-900" placeholder="例: 4" value={form.useful_life_years} onChange={(e) => setForm({ ...form, useful_life_years: e.target.value })} />
+              </label>
               <input className="border rounded-lg px-3 py-2 text-sm col-span-2" placeholder="保管場所" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
               <textarea className="border rounded-lg px-3 py-2 text-sm col-span-2 resize-none h-16" placeholder="備考" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
             </div>
             <div className="flex gap-3 mt-4">
               <button onClick={() => setShowNew(false)} className="flex-1 border text-gray-700 py-2 rounded-lg text-sm">キャンセル</button>
               <button
-                onClick={() => createMut.mutate({ ...form, purchase_price: form.purchase_price || null })}
+                onClick={() => createMut.mutate({
+                  ...form,
+                  // 未入力（空文字）の項目は null にして送る
+                  purchase_price: form.purchase_price || null,
+                  purchase_date: form.purchase_date || null,
+                  useful_life_years: form.useful_life_years || null,
+                })}
+                data-help="入力した内容で資産を登録します。資産番号と資産名は必須です。"
                 disabled={!form.asset_number || !form.name}
                 className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
               >登録</button>
@@ -247,6 +266,7 @@ export default function AssetsPage() {
               <button onClick={() => setAssignTarget(null)} className="flex-1 border text-gray-700 py-2 rounded-lg text-sm">キャンセル</button>
               <button
                 onClick={() => assignMut.mutate({ id: assignTarget.id, employee_id: empId })}
+                data-help="選択した社員にこの資産を貸し出します。"
                 disabled={!empId}
                 className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
               >貸出</button>

@@ -11,13 +11,14 @@ export default function AIAssistantPage() {
   const isHR = user?.role && ['hr', 'admin'].includes(user.role)
   const [activeTab, setActiveTab] = useState<Tab>(isHR ? 'hr-chat' : 'daily-report')
 
+  // help: ツールチップ（data-help）に表示する説明文
   const tabs = [
-    ...(isHR ? [{ key: 'hr-chat' as Tab, label: 'HRチャット', icon: MessageSquare }] : []),
-    { key: 'mbo-goal'       as Tab, label: 'MBO目標下書き',   icon: Target },
-    { key: 'daily-report'   as Tab, label: '日報下書き',       icon: FileText },
-    { key: 'intra-article'  as Tab, label: 'イントラ記事',     icon: Newspaper },
-    ...(isHR ? [{ key: 'job-posting' as Tab, label: '求人票',  icon: Briefcase }] : []),
-    { key: 'receipt'        as Tab, label: '領収書OCR',        icon: Receipt },
+    ...(isHR ? [{ key: 'hr-chat' as Tab, label: 'HRチャット', icon: MessageSquare, help: '社員情報・勤怠・有給についてAIに文章で質問できます（人事担当者・管理者のみ）。' }] : []),
+    { key: 'mbo-goal'       as Tab, label: 'MBO目標下書き',   icon: Target, help: '役職と注力分野から、MBO（目標管理）の目標案をAIが作成します。' },
+    { key: 'daily-report'   as Tab, label: '日報下書き',       icon: FileText, help: '箇条書きのメモから、日報の文章をAIが作成します。' },
+    { key: 'intra-article'  as Tab, label: 'イントラ記事',     icon: Newspaper, help: 'タイトルと概要から、社内向け記事の本文をAIが作成します。' },
+    ...(isHR ? [{ key: 'job-posting' as Tab, label: '求人票',  icon: Briefcase, help: '職種名などから、求人票の文章をAIが作成します（人事担当者・管理者のみ）。' }] : []),
+    { key: 'receipt'        as Tab, label: '領収書OCR',        icon: Receipt, help: '領収書の画像から金額・日付・内容をAIが読み取ります（OCR＝画像の文字読み取り）。' },
   ]
 
   return (
@@ -31,10 +32,10 @@ export default function AIAssistantPage() {
       </div>
 
       <div className="flex flex-wrap gap-1 mb-6 border-b border-gray-200">
-        {tabs.map(({ key, label, icon: Icon }) => (
+        {tabs.map(({ key, label, icon: Icon, help }) => (
           <button
             key={key}
-            onClick={() => setActiveTab(key)}
+            onClick={() => setActiveTab(key)} data-help={help}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
               activeTab === key
                 ? 'bg-white border border-b-white border-gray-200 text-indigo-600 -mb-px'
@@ -91,7 +92,7 @@ function HRChatPanel() {
           {examples.map((ex) => (
             <button
               key={ex}
-              onClick={() => setQuestion(ex)}
+              onClick={() => setQuestion(ex)} data-help="この質問例を入力欄にそのまま入れます。"
               className="text-xs bg-white border border-indigo-200 text-indigo-600 px-3 py-1.5 rounded-full hover:bg-indigo-50"
             >
               {ex}
@@ -113,6 +114,7 @@ function HRChatPanel() {
           />
           <button
             onClick={submit}
+            data-help="入力した質問をAIに送り、回答を下に表示します。"
             disabled={loading || !question.trim()}
             className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white px-4 py-2 rounded-lg text-sm font-medium self-end"
           >
@@ -180,6 +182,7 @@ function MBOGoalPanel() {
         <button
           onClick={submit}
           disabled={loading || !role || !focusArea}
+          data-help="入力した役職と注力分野をもとに、AIが目標案を作成して下に表示します。"
           className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Target size={16} />}
@@ -234,6 +237,7 @@ function DailyReportPanel() {
         <button
           onClick={submit}
           disabled={loading || !bullets.trim()}
+          data-help="箇条書きの内容をもとに、AIが日報の文章を作成して下に表示します。"
           className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
@@ -300,6 +304,7 @@ function IntraArticlePanel() {
         <button
           onClick={submit}
           disabled={loading || !title.trim()}
+          data-help="タイトルと概要をもとに、AIが記事本文を作成して下に表示します。タイトルは必須です。"
           className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Newspaper size={16} />}
@@ -378,6 +383,7 @@ function JobPostingPanel() {
         <button
           onClick={submit}
           disabled={loading || !jobTitle.trim()}
+          data-help="入力した職種・部署・重視する点をもとに、AIが求人票を作成します。職種名は必須です。"
           className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Briefcase size={16} />}
@@ -435,7 +441,7 @@ function ReceiptPanel() {
       <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
         <div
           className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-indigo-400 transition-colors"
-          onClick={() => fileRef.current?.click()}
+          onClick={() => fileRef.current?.click()} data-help="クリックまたはドラッグ＆ドロップで、読み取りたい領収書の画像を選びます。"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) onFile(f) }}
         >
@@ -454,6 +460,7 @@ function ReceiptPanel() {
         <button
           onClick={submit}
           disabled={loading || !b64}
+          data-help="選んだ領収書の画像をAIが読み取り、金額・日付・内容を表示します。"
           className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Receipt size={16} />}

@@ -15,6 +15,7 @@ from .models import (
     AttendanceRecord, AttendanceProjectRecord, AttendanceModRequest,
     Project, ProjectTask, ProjectManager,
 )
+from apps.employees.models import Employee
 from datetime import date
 
 
@@ -267,6 +268,52 @@ class AttendanceModRequestSerializer(serializers.ModelSerializer):
             'reason', 'status', 'approved_at', 'created_at',
         ]
         read_only_fields = ['id', 'status', 'approved_at', 'created_at']
+
+
+# ─── 作業表取り込み（確認画面 → 登録） ─────────────────────────────────────
+# 確認画面でチェックが付いた項目だけがフロントエンドから送られてくる。
+# ここでは「形が正しいか」（必須項目・型・桁数など）を検証する。
+
+class WorksheetManagerSerializer(serializers.Serializer):
+    """登録する管理者 1 人分（社員ID と 主/従 の役割）"""
+    employee_id = serializers.PrimaryKeyRelatedField(
+        queryset=Employee.objects.all(), source='employee',
+    )
+    role = serializers.ChoiceField(choices=ProjectManager.Role.choices)
+
+    def to_internal_value(self, data):
+        # PrimaryKeyRelatedField は Employee オブジェクトを返すので、ID に戻しておく
+        value = super().to_internal_value(data)
+        return {'employee_id': value['employee'].id, 'role': value['role']}
+
+
+class WorksheetProjectSerializer(serializers.Serializer):
+    """登録するプロジェクト 1 件分"""
+    code     = serializers.CharField(max_length=50)
+    name     = serializers.CharField(max_length=200)
+    managers = WorksheetManagerSerializer(many=True, required=False)
+
+
+class WorksheetProjectMinutesSerializer(serializers.Serializer):
+    """1 日の中のプロジェクト別作業時間"""
+    code    = serializers.CharField(max_length=50)
+    minutes = serializers.IntegerField(min_value=1, max_value=24 * 60)
+
+
+class WorksheetAttendanceSerializer(serializers.Serializer):
+    """登録する勤怠 1 日分"""
+    date          = serializers.DateField()
+    clock_in      = serializers.TimeField(allow_null=True, required=False)
+    clock_out     = serializers.TimeField(allow_null=True, required=False)
+    break_minutes = serializers.IntegerField(min_value=0, max_value=24 * 60, default=60)
+    note          = serializers.CharField(allow_blank=True, required=False, default='')
+    projects      = WorksheetProjectMinutesSerializer(many=True, required=False)
+
+
+class WorksheetCommitSerializer(serializers.Serializer):
+    """作業表取り込みの登録リクエスト全体"""
+    projects   = WorksheetProjectSerializer(many=True, required=False)
+    attendance = WorksheetAttendanceSerializer(many=True, required=False)
 
 
 class AttendanceSummarySerializer(serializers.Serializer):

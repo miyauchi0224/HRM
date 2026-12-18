@@ -52,6 +52,7 @@ LOCAL_APPS = [
     'apps.stress_check',
     'apps.calendar_sync',
     'apps.compliance',
+    'apps.finance',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

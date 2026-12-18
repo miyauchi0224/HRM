@@ -102,6 +102,7 @@ export default function OrgChartPage() {
                       <button
                         key={m.id}
                         onClick={() => select(m.id)}
+                        data-help="クリックすると、右側にこの社員の情報を表示します。もう一度押すと閉じます。"
                         className={`rounded-lg border p-3 text-center transition-all hover:shadow-md cursor-pointer ${
                           isSelected
                             ? 'border-blue-500 bg-blue-50 shadow-md ring-2 ring-blue-300'
@@ -163,6 +164,7 @@ export default function OrgChartPage() {
                 <p className="text-sm font-semibold text-gray-700">社員情報</p>
                 <button
                   onClick={() => setSelectedId(null)}
+                  data-help="社員情報パネルを閉じます。"
                   className="text-gray-400 hover:text-gray-600 transition-colors"
                 >
                   <X size={16} />
@@ -196,6 +198,7 @@ function TreeNode({
     <div style={{ marginLeft: depth * 20 }}>
       <button
         onClick={() => onSelect(node.id)}
+        data-help="クリックすると、右側にこの社員の情報を表示します。もう一度押すと閉じます。"
         className={`flex items-center gap-2 py-1.5 px-2 rounded-lg w-full text-left transition-colors ${
           isSelected ? 'bg-blue-50 text-blue-700' : 'hover:bg-gray-50'
         }`}

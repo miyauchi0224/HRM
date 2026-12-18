@@ -90,7 +90,7 @@ export default function IntraPage() {
           <Newspaper size={22} /> イントラネット
         </h1>
         <Link
-          href="/intra/new"
+          href="/intra/new" data-help="新しい記事を書く画面に移動します。"
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
         >
           <Plus size={16} /> 記事を作成
@@ -259,7 +259,7 @@ function ArticleCard({
           <div className="flex gap-2 shrink-0">
             {article.status === 'pending' && (
               <button
-                onClick={onApprove}
+                onClick={onApprove} data-help="この記事を承認して公開します（一般社員以外が操作できます）。"
                 className="text-xs px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium"
               >
                 承認
@@ -267,7 +267,7 @@ function ArticleCard({
             )}
             {article.status === 'approved' && (
               <button
-                onClick={onPin}
+                onClick={onPin} data-help={article.is_pinned ? 'ピン留めを解除し、通常の公開記事に戻します。' : 'この記事を一覧の上部に固定表示（ピン留め）します。'}
                 className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
                   article.is_pinned
                     ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'

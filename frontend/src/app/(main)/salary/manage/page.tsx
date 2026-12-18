@@ -139,6 +139,7 @@ export default function SalaryManagePage() {
           </div>
           <button
             onClick={runCalc}
+            data-help="指定した年月・対象社員の給与を自動計算します。既存の明細は上書きされます。"
             disabled={running}
             className="flex items-center gap-2 px-5 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white text-sm font-medium rounded-lg transition-colors"
           >
@@ -190,11 +191,12 @@ export default function SalaryManagePage() {
         <div className="flex flex-wrap gap-3 items-center">
           <button
             onClick={downloadTemplate}
+            data-help="一括登録に使う CSV のひな形（テンプレート）をダウンロードします。"
             className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50"
           >
             <Download size={15} /> テンプレートCSVダウンロード
           </button>
-          <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
+          <label data-help="CSV ファイルを選ぶと、給与明細をまとめて登録・更新します。同じ社員・年月の明細は上書きされます。" className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
             uploading
               ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
               : 'bg-blue-600 hover:bg-blue-700 text-white'

@@ -191,6 +191,7 @@ function ProfileEditSection() {
         {!editing && (
           <button
             onClick={startEdit}
+            data-help="氏名・連絡先・住所などのプロフィールを編集できるようにします。"
             className="flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
           >
             <Pencil size={12} /> 編集
@@ -255,6 +256,7 @@ function ProfileEditSection() {
           <div className="flex gap-2 pt-1">
             <button
               onClick={() => mut.mutate(form)}
+              data-help="編集したプロフィールを保存します。"
               disabled={mut.isPending}
               className="flex items-center gap-1.5 bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-40"
             >
@@ -343,6 +345,7 @@ function EmergencyContactsSection() {
         {!addOpen && (
           <button
             onClick={() => setAddOpen(true)}
+            data-help="新しい緊急連絡先の入力欄を開きます。"
             className="flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
           >
             <Plus size={12} /> 追加
@@ -375,6 +378,7 @@ function EmergencyContactsSection() {
                 <div className="flex gap-2 pt-1">
                   <button
                     onClick={() => updateMut.mutate({ id: c.id, data: editForm })}
+                    data-help="緊急連絡先の変更内容を保存します。"
                     disabled={updateMut.isPending}
                     className="flex items-center gap-1 bg-indigo-600 text-white px-3 py-1.5 rounded text-xs hover:bg-indigo-700 disabled:opacity-40"
                   >
@@ -401,14 +405,14 @@ function EmergencyContactsSection() {
                   <button
                     onClick={() => startEdit(c)}
                     className="p-1.5 text-gray-400 hover:text-indigo-500 hover:bg-indigo-50 rounded transition-colors"
-                    title="編集"
+                    aria-label="編集" data-help="この緊急連絡先を編集できるようにします。"
                   >
                     <Pencil size={13} />
                   </button>
                   <button
                     onClick={() => { if (confirm(`${c.name} を削除しますか？`)) deleteMut.mutate(c.id) }}
                     className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-                    title="削除"
+                    aria-label="削除" data-help="確認のうえ、この緊急連絡先を削除します。"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -437,6 +441,7 @@ function EmergencyContactsSection() {
           <div className="flex gap-2 pt-1">
             <button
               onClick={() => addMut.mutate(addForm)}
+              data-help="入力した緊急連絡先を登録します。氏名と電話番号は必須です。"
               disabled={!addForm.name || !addForm.phone || addMut.isPending}
               className="flex items-center gap-1 bg-indigo-600 text-white px-3 py-1.5 rounded text-xs hover:bg-indigo-700 disabled:opacity-40"
             >
@@ -504,7 +509,7 @@ function PasswordSection() {
                 onChange={(e) => setPwForm((f) => ({ ...f, [key]: e.target.value }))}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm pr-10"
               />
-              <button type="button" onClick={toggle}
+              <button type="button" onClick={toggle} data-help="パスワードを見える状態にするか、伏せ字にするかを切り替えます。"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                 {show ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
@@ -520,6 +525,7 @@ function PasswordSection() {
         )}
         <button
           onClick={submitPw}
+          data-help="パスワードを変更します。新しいパスワードは12文字以上が必要です。"
           disabled={!pwForm.old_password || !pwForm.new_password || !pwForm.confirm || pwMut.isPending}
           className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-40"
         >
@@ -574,7 +580,7 @@ function AIKeySection() {
           const pHasKey  = p.key === 'anthropic' ? keyInfo?.anthropic_has_key : keyInfo?.openai_has_key
           const selected = selectedProvider === p.key
           return (
-            <button key={p.key} onClick={() => { setSelectedProvider(p.key); setApiKey(''); setShowKey(false) }}
+            <button key={p.key} onClick={() => { setSelectedProvider(p.key); setApiKey(''); setShowKey(false) }} data-help="APIキーを登録・確認するAIサービスを切り替えます。"
               className={`flex flex-col items-start p-4 rounded-xl border-2 transition-all text-left ${selected ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
               <div className="flex items-center justify-between w-full mb-1">
                 <span className="text-lg">{p.icon}</span>
@@ -611,7 +617,7 @@ function AIKeySection() {
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
               />
-              <button type="button" onClick={() => setShowKey(!showKey)}
+              <button type="button" onClick={() => setShowKey(!showKey)} data-help="入力中のAPIキーを見える状態にするか、伏せ字にするかを切り替えます。"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                 {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
@@ -620,6 +626,7 @@ function AIKeySection() {
           <div className="flex gap-2">
             <button
               onClick={() => saveMut.mutate({ provider: selectedProvider, key: apiKey })}
+              data-help="入力したAPIキー（AIサービスを利用するための鍵）を保存します。"
               disabled={!apiKey || saveMut.isPending}
               className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-40"
             >
@@ -628,6 +635,7 @@ function AIKeySection() {
             {hasKey && (
               <button
                 onClick={() => saveMut.mutate({ provider: selectedProvider, key: '' })}
+                data-help="選択中のAIサービスの登録済みAPIキーを削除します。押すとすぐに実行されます。"
                 disabled={saveMut.isPending}
                 className="border border-red-300 text-red-600 px-4 py-2 rounded-lg text-sm hover:bg-red-50 disabled:opacity-40"
               >
