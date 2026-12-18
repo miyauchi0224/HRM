@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from conftest import EmployeeFactory, UserFactory
+from apps.common import lockout
 from apps.common.middleware import resource_of, should_log
 from apps.common.models import AccessLog, AuditLog, LoginLog
 
@@ -240,3 +241,100 @@ class TestSystemLogsAPI:
         assert sum(h['count'] for h in res.data['hourly']) == 1
         assert res.data['by_resource'][0] == {'resource': 'attendance', 'label': '出退勤・プロジェクト', 'count': 2}
         assert res.data['by_user'][0]['label'] == '山田 太郎'
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ▌ ログイン連続失敗時のアカウントロック
+# ─────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.django_db
+class TestAccountLockout:
+    EMAIL = 'taro@example.com'
+    # ロックまでの失敗回数。数字を直接書かず設定値を使うことで、回数を変えてもテストを直さずに済む
+    N = lockout.MAX_FAILURES
+
+    def _login(self, client, password):
+        return client.post(LOGIN_URL, {'email': self.EMAIL, 'password': password}, format='json')
+
+    def _fail(self, client, times):
+        return [self._login(client, 'wrong') for _ in range(times)]
+
+    def test_locked_after_max_failures(self, api_client):
+        UserFactory(email=self.EMAIL)
+        responses = self._fail(api_client, self.N)
+        # 規定回数の1つ手前までは通常の認証エラー、規定回数ちょうどでロックを知らせる
+        assert [r.status_code for r in responses[:-1]] == [401] * (self.N - 1)
+        assert responses[-1].status_code == status.HTTP_429_TOO_MANY_REQUESTS
+        assert responses[-1].data['code'] == 'account_locked'
+        assert '分後' in responses[-1].data['detail']
+
+    def test_correct_password_is_rejected_while_locked(self, api_client):
+        UserFactory(email=self.EMAIL)
+        self._fail(api_client, self.N)
+        res = self._login(api_client, PASSWORD)
+        assert res.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+        assert 'access' not in res.data
+        # ロック中の試行は「失敗」ではなく「ロック中の拒否」として記録（ロックが延び続けないように）
+        assert LoginLog.objects.filter(event='locked').count() == 1
+        assert LoginLog.objects.filter(event='failed').count() == self.N
+
+    def test_success_resets_the_counter(self, api_client):
+        UserFactory(email=self.EMAIL)
+        self._fail(api_client, self.N - 1)
+        assert self._login(api_client, PASSWORD).status_code == status.HTTP_200_OK
+        # 成功で数え直しになるので、もう一度（規定回数 − 1）回失敗してもロックされない
+        assert [r.status_code for r in self._fail(api_client, self.N - 1)] == [401] * (self.N - 1)
+
+    def test_lock_expires_automatically(self, api_client):
+        from datetime import timedelta
+        from django.utils import timezone
+        UserFactory(email=self.EMAIL)
+        self._fail(api_client, self.N)
+        assert lockout.locked_until(self.EMAIL) is not None
+        # ロック時間 + 1 分後の時刻で判定すると、ロックは解けている
+        later = timezone.now() + timedelta(minutes=lockout.LOCK_MINUTES + 1)
+        assert lockout.locked_until(self.EMAIL, now=later) is None
+
+    def test_slow_failures_do_not_lock(self, api_client):
+        """間隔の空いた失敗（10 分おきに規定回数）は、15 分の幅に収まらないので連続失敗とみなさない"""
+        from datetime import timedelta
+        from django.utils import timezone
+        now = timezone.now()
+        for minutes_ago in range(0, self.N * 10, 10):
+            log = LoginLog.objects.create(email=self.EMAIL, event='failed')
+            LoginLog.objects.filter(pk=log.pk).update(timestamp=now - timedelta(minutes=minutes_ago))
+        assert lockout.locked_until(self.EMAIL) is None
+
+    def test_unknown_email_is_locked_too(self, api_client):
+        """未登録のアドレスでも同じ動きにする（登録済みかどうかを外から判別できないように）"""
+        responses = self._fail(api_client, self.N)
+        assert responses[-1].status_code == status.HTTP_429_TOO_MANY_REQUESTS
+
+    def test_other_accounts_are_not_affected(self, api_client):
+        UserFactory(email=self.EMAIL)
+        UserFactory(email='hanako@example.com')
+        self._fail(api_client, self.N)
+        res = api_client.post(LOGIN_URL, {'email': 'hanako@example.com', 'password': PASSWORD}, format='json')
+        assert res.status_code == status.HTTP_200_OK
+
+    def test_admin_can_list_and_unlock(self, api_client, admin_client):
+        UserFactory(email=self.EMAIL)
+        self._fail(api_client, self.N)
+
+        res = admin_client.get(BASE + 'locked-accounts/')
+        assert [a['email'] for a in res.data['accounts']] == [self.EMAIL]
+
+        res = admin_client.post(BASE + 'locked-accounts/', {'email': self.EMAIL}, format='json')
+        assert res.status_code == status.HTTP_200_OK
+        log = LoginLog.objects.get(event='unlock')
+        assert '解除者' in log.note
+
+        # 解除後はすぐログインでき、一覧からも消える
+        assert self._login(APIClient(), PASSWORD).status_code == status.HTTP_200_OK
+        assert admin_client.get(BASE + 'locked-accounts/').data['accounts'] == []
+
+    def test_unlock_requires_admin_and_a_locked_account(self, auth_client, admin_client):
+        assert auth_client.get(BASE + 'locked-accounts/').status_code == status.HTTP_403_FORBIDDEN
+        assert auth_client.post(BASE + 'locked-accounts/', {'email': self.EMAIL}).status_code == status.HTTP_403_FORBIDDEN
+        res = admin_client.post(BASE + 'locked-accounts/', {'email': self.EMAIL}, format='json')
+        assert res.status_code == status.HTTP_400_BAD_REQUEST

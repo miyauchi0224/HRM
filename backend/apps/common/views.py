@@ -31,6 +31,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.accounts.permissions import IsAdmin
+from . import lockout
 from .models import AccessLog, AuditLog, LoginLog
 from .serializers import (
     AccessLogSerializer, AuditLogSerializer, LoginLogSerializer,
@@ -140,7 +141,7 @@ class LogViewSet(viewsets.ReadOnlyModelViewSet):
 # ── ログ一覧 ────────────────────────────────────────────────────────────────
 
 class LoginLogViewSet(LogViewSet):
-    """ログイン履歴（?event=login|failed|logout で種別を絞り込める）"""
+    """ログイン履歴（?event=login|failed|logout|locked|unlock で種別を絞り込める）"""
     queryset         = LoginLog.objects.select_related('user', 'user__employee')
     serializer_class = LoginLogSerializer
     search_fields    = ['email', 'ip_address', 'user__employee__last_name', 'user__employee__first_name']
@@ -153,6 +154,7 @@ class LoginLogViewSet(LogViewSet):
         ('種別',           lambda o: o.get_event_display()),
         ('IPアドレス',     lambda o: o.ip_address or ''),
         ('ブラウザ情報',   lambda o: o.user_agent),
+        ('補足',           lambda o: o.note),
     ]
 
 
@@ -301,6 +303,37 @@ class UserUsageView(APIView):
             ] for r in rows]
             return build_download('user_usage', headers, data, file_type)
         return Response({'date_from': date_from, 'date_to': date_to, 'users': rows})
+
+
+class LockedAccountsView(APIView):
+    """
+    GET  /api/v1/system-logs/locked-accounts/   現在ロック中のアカウント一覧
+    POST /api/v1/system-logs/locked-accounts/   ロックを解除する  body: { "email": "..." }
+
+    ロックは時間が経てば自動で解けるが、本人から連絡があったときに管理者がすぐ解除できるようにする。
+    """
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return Response({
+            'max_failures': lockout.MAX_FAILURES,
+            'lock_minutes': lockout.LOCK_MINUTES,
+            'accounts': lockout.locked_accounts(),
+        })
+
+    def post(self, request):
+        email = str(request.data.get('email', '')).strip()
+        if not email:
+            return Response({'error': 'メールアドレスを指定してください'}, status=400)
+        if not lockout.locked_until(email):
+            return Response({'error': 'このアカウントはロックされていません'}, status=400)
+        # 「解除」を履歴に残す。これ以降の失敗から数え直しになる（誰が解除したかも記録）
+        LoginLog.record(
+            event=LoginLog.Event.UNLOCK, request=request, email=email,
+            user=User.objects.filter(email__iexact=email).first(),
+            note=f'解除者: {request.user.email}',
+        )
+        return Response({'message': f'{email} のロックを解除しました'})
 
 
 class SummaryView(APIView):

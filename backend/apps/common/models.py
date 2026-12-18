@@ -169,6 +169,8 @@ class LoginLog(models.Model):
         LOGIN  = 'login',  'ログイン成功'
         FAILED = 'failed', 'ログイン失敗'
         LOGOUT = 'logout', 'ログアウト'
+        LOCKED = 'locked', 'ロック中の拒否'      # 連続失敗でロックされている間のログイン試行
+        UNLOCK = 'unlock', 'ロック解除'          # 管理者が手動でロックを解除した
 
     id         = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user       = models.ForeignKey(
@@ -179,6 +181,7 @@ class LoginLog(models.Model):
     event      = models.CharField(max_length=10, choices=Event.choices, verbose_name='種別')
     ip_address = models.GenericIPAddressField(null=True, blank=True, verbose_name='IPアドレス')
     user_agent = models.CharField(max_length=300, blank=True, verbose_name='ブラウザ情報')
+    note       = models.CharField(max_length=200, blank=True, verbose_name='補足')   # 例: ロックを解除した管理者
     timestamp  = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='日時')
 
     class Meta:
@@ -190,7 +193,7 @@ class LoginLog(models.Model):
         return f'[{self.timestamp:%Y-%m-%d %H:%M}] {self.email} {self.get_event_display()}'
 
     @classmethod
-    def record(cls, *, event, request, user=None, email=''):
+    def record(cls, *, event, request, user=None, email='', note=''):
         """ログイン履歴を 1 件記録する。記録の失敗でログイン処理自体を止めない。"""
         try:
             cls.objects.create(
@@ -199,6 +202,7 @@ class LoginLog(models.Model):
                 event=event,
                 ip_address=_client_ip(request),
                 user_agent=request.META.get('HTTP_USER_AGENT', '')[:300] if request else '',
+                note=note[:200],
             )
         except Exception:
             import logging

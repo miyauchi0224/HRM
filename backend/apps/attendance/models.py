@@ -33,6 +33,9 @@ class Project(SoftDeleteModel):
     is_active    = models.BooleanField(default=True)
     start_date  = models.DateField(null=True, blank=True)
     end_date    = models.DateField(null=True, blank=True)
+    # 原価管理用（どちらも任意。未入力 = まだ決まっていない）
+    budget_amount   = models.PositiveBigIntegerField(null=True, blank=True, verbose_name='予算額（円）')
+    contract_amount = models.PositiveBigIntegerField(null=True, blank=True, verbose_name='受注額（円）')
     created_at  = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -195,3 +198,76 @@ class AttendanceModRequest(SoftDeleteModel):
     class Meta:
         verbose_name = '打刻修正申請'
         ordering     = ['-created_at']
+
+
+class MonthlyClosing(SoftDeleteModel):
+    """
+    勤怠の月締め（社員 × 年月ごとに 1 件）。
+
+    月締め = その月の勤怠を「これで確定です」と本人が申請し、上司が承認する手続き。
+    承認されるまで給与計算はできない。申請中・承認済の月は勤怠を編集できない（ロック）。
+
+    レコードが無い月は「未提出」として扱う（最初の申請のときに作成される）。
+    """
+    class Status(models.TextChoices):
+        DRAFT     = 'draft',     '未提出'
+        SUBMITTED = 'submitted', '申請中'
+        APPROVED  = 'approved',  '承認済'
+        REJECTED  = 'rejected',  '差戻し'
+
+    # この状態の月は勤怠を編集できない
+    LOCKED_STATUSES = (Status.SUBMITTED, Status.APPROVED)
+
+    id           = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee     = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='monthly_closings')
+    year         = models.PositiveIntegerField(verbose_name='年')
+    month        = models.PositiveIntegerField(verbose_name='月')
+    status       = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    submitted_at = models.DateTimeField(null=True, blank=True, verbose_name='申請日時')
+    approver     = models.ForeignKey(Employee, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='monthly_closings_decided', verbose_name='承認者')
+    approved_at  = models.DateTimeField(null=True, blank=True, verbose_name='承認（差戻し）日時')
+    comment      = models.TextField(blank=True, verbose_name='コメント')
+    created_at   = models.DateTimeField(auto_now_add=True)
+    updated_at   = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name    = '勤怠月締め'
+        unique_together = ('employee', 'year', 'month')  # 同じ社員・同じ月は 1 件のみ
+        ordering        = ['-year', '-month']
+
+    def __str__(self):
+        return f'{self.employee} {self.year}年{self.month}月 {self.get_status_display()}'
+
+    @property
+    def year_month(self):
+        """'2026-04' 形式の年月"""
+        return f'{self.year}-{self.month:02d}'
+
+    @property
+    def is_locked(self):
+        """勤怠を編集できない状態か（申請中・承認済）"""
+        return self.status in self.LOCKED_STATUSES
+
+
+class EmployeeHourlyRate(SoftDeleteModel):
+    """
+    社員の時間単価（プロジェクト原価計算用）。
+
+    時間単価 = その社員が 1 時間働いたときに会社が見込むコスト（円）。
+    昇給などで変わるので「適用開始日」つきで履歴を持ち、作業日の時点で有効な単価を使う。
+    """
+    id          = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee    = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='hourly_rates')
+    hourly_rate = models.PositiveIntegerField(verbose_name='時間単価（円）')
+    valid_from  = models.DateField(verbose_name='適用開始日')
+    note        = models.CharField(max_length=200, blank=True, verbose_name='備考')
+    created_at  = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name    = '社員時間単価'
+        unique_together = ('employee', 'valid_from')  # 同じ社員・同じ適用開始日は 1 件のみ
+        ordering        = ['employee__employee_number', '-valid_from']
+
+    def __str__(self):
+        return f'{self.employee} {self.valid_from}〜 ¥{self.hourly_rate:,}/h'

@@ -52,3 +52,30 @@ class LeaveRequest(SoftDeleteModel):
     class Meta:
         verbose_name = '休暇申請'
         ordering     = ['-created_at']
+
+
+class LeaveObligationNotice(SoftDeleteModel):
+    """
+    「年5日取得」の注意通知を送った記録（送信済みの記録）。
+
+    定期実行（毎日）で同じ通知を何度も送らないために使う。
+    同じ社員・同じ年度・同じ段階（stage）の通知は 1 回だけ送る。
+    """
+    class Stage(models.TextChoices):
+        # 期限までの残り日数で段階を分ける（数字が小さいほど緊急）
+        D90     = 'd90',     '期限90日前'
+        D30     = 'd30',     '期限30日前'
+        D7      = 'd7',      '期限7日前'
+        OVERDUE = 'overdue', '期限超過'
+
+    id          = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee    = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='leave_obligation_notices')
+    fiscal_year = models.PositiveIntegerField(verbose_name='年度')
+    stage       = models.CharField(max_length=10, choices=Stage.choices, verbose_name='通知の段階')
+    shortage_days = models.DecimalField(max_digits=4, decimal_places=1, default=0, verbose_name='通知時点の不足日数')
+    sent_at     = models.DateTimeField(auto_now_add=True, verbose_name='送信日時')
+
+    class Meta:
+        unique_together = ('employee', 'fiscal_year', 'stage')
+        verbose_name    = '年5日取得の通知記録'
+        ordering        = ['-sent_at']

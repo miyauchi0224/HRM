@@ -3,7 +3,7 @@ import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
-import { Receipt, Plus, X, Upload, Download, Paperclip, Image as ImageIcon, File } from 'lucide-react'
+import { Receipt, Plus, X, Upload, Download, Paperclip, Image as ImageIcon, File, Sparkles } from 'lucide-react'
 
 interface AccountItem { id: string; code: string; name: string; category: string }
 
@@ -19,7 +19,8 @@ interface AttachmentItem {
 interface ExpenseRequest {
   id: string
   expense_date: string
-  account_item: { id: string; name: string }
+  account_item: string        // 勘定科目の ID
+  account_item_name: string   // 勘定科目の名前（API が返す表示用の項目）
   amount: number
   description: string
   status: 'pending' | 'approved' | 'rejected' | 'cancelled'
@@ -229,7 +230,7 @@ export default function ExpensePage() {
                   <div className="flex items-center gap-2 px-5 py-3 hover:bg-gray-50">
                     <div className="flex-1 grid grid-cols-5 gap-2 text-sm">
                       <span className="text-gray-600">{req.expense_date}</span>
-                      <span className="text-gray-700">{req.account_item?.name ?? '—'}</span>
+                      <span className="text-gray-700">{req.account_item_name ?? '—'}</span>
                       <span className="font-medium text-gray-800">¥{req.amount.toLocaleString()}</span>
                       <span className="text-gray-500 truncate">{req.description || '—'}</span>
                       <span>
@@ -333,31 +334,157 @@ export default function ExpensePage() {
   )
 }
 
+// ===== 領収書の AI 読み取り結果（POST /api/v1/expense/receipt-read/ の応答）=====
+interface ReceiptReadResult {
+  is_ai_generated: boolean
+  fields: {
+    expense_date: string | null
+    amount: number | null
+    vendor: string | null
+    summary: string | null
+    expense_type: string | null
+    account_item: { id: string; code: string; name: string } | null
+    invoice_number: string | null
+  }
+  description: string
+  unreadable: { field: string; label: string }[]
+  confidence: 'high' | 'medium' | 'low'
+  warnings: string[]
+}
+
+// フォームの項目を表すキー（AI が入力した項目に印を付けるために使う）
+type FormField = 'date' | 'account' | 'expenseType' | 'amount' | 'desc'
+
+const CONFIDENCE_LABEL: Record<string, string> = { high: '高', medium: '中', low: '低' }
+const RECEIPT_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
+const RECEIPT_MAX_BYTES = 5 * 1024 * 1024  // AI 読み取りの上限（サーバー側と同じ 5MB）
+
+/** AI が入力した項目に付ける小さな印 */
+function AiBadge() {
+  return (
+    <span className="ml-2 inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 align-middle">
+      <Sparkles size={10} /> AI入力・要確認
+    </span>
+  )
+}
+
 function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const today = new Date().toISOString().slice(0, 10)
   const [date, setDate]         = useState(today)
   const [accountId, setAccount] = useState('')
+  const [expenseType, setExpenseType] = useState('general')
+  const [paymentType, setPaymentType] = useState('reimbursement')
   const [amount, setAmount]     = useState('')
   const [desc, setDesc]         = useState('')
   const [saving, setSaving]     = useState(false)
+
+  // ── 領収書の AI 読み取り用の状態 ──
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)   // 選択中の領収書（申請時に添付にも使う）
+  const [reading, setReading]         = useState(false)               // 読み取り中かどうか
+  const [readError, setReadError]     = useState('')                  // 読み取り失敗時のメッセージ
+  const [aiResult, setAiResult]       = useState<ReceiptReadResult | null>(null)
+  const [aiFields, setAiFields]       = useState<Set<FormField>>(new Set())  // AI が入力した項目
+  const [touched, setTouched]         = useState<Set<FormField>>(new Set())  // ユーザーが手で触った項目
 
   const { data: items = [] } = useQuery<AccountItem[]>({
     queryKey: ['account-items'],
     queryFn: () => api.get('/api/v1/expense/account-items/').then((r) => r.data.results ?? r.data),
   })
 
+  // ユーザーが項目を手で編集したとき: 「AI入力」の印を外し、「入力済み」として覚える
+  const markEdited = (field: FormField) => {
+    setAiFields((prev) => { const next = new Set(prev); next.delete(field); return next })
+    setTouched((prev) => new Set(prev).add(field))
+  }
+
+  const selectReceipt = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setReceiptFile(e.target.files?.[0] ?? null)
+    setReadError('')
+    setAiResult(null)
+  }
+
+  // 読み取り結果をフォームに反映する。入力済みの項目を上書きする前に必ず確認する
+  const applyResult = (data: ReceiptReadResult) => {
+    const f = data.fields
+    const candidates: {
+      field: FormField; label: string; value: string | null; entered: boolean; current: string
+      apply: (v: string) => void
+    }[] = [
+      { field: 'date', label: '経費発生日', value: f.expense_date,
+        entered: touched.has('date'), current: date, apply: setDate },
+      { field: 'account', label: '勘定科目', value: f.account_item?.id ?? null,
+        entered: accountId !== '', current: accountId, apply: setAccount },
+      { field: 'expenseType', label: '経費種別', value: f.expense_type,
+        entered: touched.has('expenseType'), current: expenseType, apply: setExpenseType },
+      { field: 'amount', label: '金額', value: f.amount != null ? String(f.amount) : null,
+        entered: amount !== '', current: amount, apply: setAmount },
+      { field: 'desc', label: '説明・用途', value: data.description || null,
+        entered: desc.trim() !== '', current: desc, apply: setDesc },
+    ]
+
+    // 「ユーザーが入力済み」かつ「AI の値と違う」項目 = 上書きになる項目
+    const conflicts = candidates.filter((c) => c.value !== null && c.entered && c.current !== c.value)
+    const overwrite = conflicts.length === 0 || confirm(
+      `入力済みの項目があります: ${conflicts.map((c) => c.label).join('、')}\n` +
+      'AI の読み取り結果で上書きしますか？\n（キャンセルを押すと、未入力の項目だけに反映します）'
+    )
+
+    const filled = new Set(aiFields)
+    for (const c of candidates) {
+      if (c.value === null) continue                 // 読み取れなかった項目は触らない
+      if (c.entered && !overwrite && c.current !== c.value) continue
+      c.apply(c.value)
+      filled.add(c.field)
+    }
+    setAiFields(filled)
+  }
+
+  const readReceipt = async () => {
+    if (!receiptFile) return
+    if (receiptFile.size > RECEIPT_MAX_BYTES) {
+      setReadError('ファイルが大きすぎます（AI 読み取りは 5MB まで）。画像を縮小するか、手入力してください。')
+      return
+    }
+    setReading(true)
+    setReadError('')
+    try {
+      const form = new FormData()
+      form.append('file', receiptFile)
+      const res = await api.post<ReceiptReadResult>('/api/v1/expense/receipt-read/', form)
+      setAiResult(res.data)
+      applyResult(res.data)
+    } catch (e: any) {
+      setAiResult(null)
+      setReadError(e.response?.data?.error ?? '領収書の読み取りに失敗しました。手入力するか、もう一度お試しください。')
+    } finally {
+      setReading(false)
+    }
+  }
+
   const save = async () => {
     setSaving(true)
     try {
-      await api.post('/api/v1/expense/requests/', {
+      const res = await api.post('/api/v1/expense/requests/', {
         expense_date: date,
         account_item: accountId,
+        expense_type: expenseType,
+        payment_type: paymentType,
         amount: Number(amount),
         description: desc,
       })
+      // 領収書を選んでいれば、そのまま申請の添付ファイルとして登録する（既存の添付 API を利用）
+      if (receiptFile) {
+        try {
+          const form = new FormData()
+          form.append('file', receiptFile)
+          await api.post(`/api/v1/expense/requests/${res.data.id}/attachments/`, form)
+        } catch {
+          alert('申請は登録されましたが、領収書の添付に失敗しました。申請履歴の「添付」から付け直してください。')
+        }
+      }
       onSaved()
     } catch (e: any) {
-      alert(e.response?.data?.error ?? '申請に失敗しました')
+      alert(e.response?.data?.error ?? '申請に失敗しました。入力内容を確認してください。')
     } finally {
       setSaving(false)
     }
@@ -365,45 +492,122 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="font-bold text-gray-800">経費申請</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl">×</button>
         </div>
-        <div className="p-6 space-y-4">
+        <div className="p-6 space-y-4 overflow-y-auto">
+          {/* 領収書の選択と AI 読み取り */}
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2">
+            <label className="text-sm font-medium text-gray-700 block">領収書（画像または PDF・任意）</label>
+            <input type="file" accept={RECEIPT_ACCEPT} onChange={selectReceipt} disabled={reading}
+              className="block w-full text-xs text-gray-600 file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border file:border-gray-300 file:bg-white file:text-xs file:text-gray-700" />
+            {receiptFile && (
+              <p className="text-xs text-gray-500 flex items-center gap-1">
+                <Paperclip size={12} /> {receiptFile.name}（{formatFileSize(receiptFile.size)}）は申請時に添付されます
+              </p>
+            )}
+            <button type="button" onClick={readReceipt} disabled={!receiptFile || reading}
+              data-help="選んだ領収書を AI が読み取り、日付・金額・勘定科目などの候補を下の入力欄に入れます。内容は必ず確認してください。設定画面で登録した自分の API キーを使います。"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 hover:bg-purple-700 disabled:bg-gray-300 text-white">
+              {reading
+                ? <><span className="animate-spin inline-block">⟳</span> 読み取り中...（数十秒かかることがあります）</>
+                : <><Sparkles size={13} /> 領収書から読み取る</>}
+            </button>
+            {readError && (
+              <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2 py-1.5">{readError}</p>
+            )}
+            {aiResult && (
+              <div className="text-xs bg-purple-50 border border-purple-200 rounded px-2 py-2 space-y-1">
+                <p className="font-medium text-purple-800 flex items-center gap-1">
+                  <Sparkles size={12} /> AI が作成した内容です。必ず確認してください。
+                </p>
+                <p className="text-gray-600">
+                  読み取りの確からしさ: {CONFIDENCE_LABEL[aiResult.confidence] ?? '低'}
+                  {aiResult.fields.vendor && <> ／ 支払先: {aiResult.fields.vendor}</>}
+                  {aiResult.fields.invoice_number && <> ／ 登録番号: {aiResult.fields.invoice_number}</>}
+                </p>
+                {aiResult.unreadable.length > 0 && (
+                  <p className="text-amber-700">
+                    読み取れませんでした（手入力してください）: {aiResult.unreadable.map((u) => u.label).join('、')}
+                  </p>
+                )}
+                {aiResult.warnings.length > 0 && (
+                  <ul className="list-disc pl-4 text-amber-700">
+                    {aiResult.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">経費発生日</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
+            <label className="text-sm font-medium text-gray-700 block mb-1">
+              経費発生日{aiFields.has('date') && <AiBadge />}
+            </label>
+            <input type="date" value={date}
+              onChange={(e) => { setDate(e.target.value); markEdited('date') }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm font-medium text-gray-700 block mb-1">
+                経費種別{aiFields.has('expenseType') && <AiBadge />}
+              </label>
+              <select value={expenseType}
+                onChange={(e) => { setExpenseType(e.target.value); markEdited('expenseType') }}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                <option value="general">一般経費</option>
+                <option value="transportation">交通費</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 block mb-1">支払方法</label>
+              <select value={paymentType} onChange={(e) => setPaymentType(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                <option value="reimbursement">立替払い</option>
+                <option value="advance">先払い申請</option>
+              </select>
+            </div>
+          </div>
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">勘定科目</label>
-            <select value={accountId} onChange={(e) => setAccount(e.target.value)}
+            <label className="text-sm font-medium text-gray-700 block mb-1">
+              勘定科目{aiFields.has('account') && <AiBadge />}
+            </label>
+            <select value={accountId}
+              onChange={(e) => { setAccount(e.target.value); markEdited('account') }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
               <option value="">選択してください</option>
               {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
             </select>
           </div>
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">金額（円）</label>
-            <input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)}
+            <label className="text-sm font-medium text-gray-700 block mb-1">
+              金額（円）{aiFields.has('amount') && <AiBadge />}
+            </label>
+            <input type="number" min={1} value={amount}
+              onChange={(e) => { setAmount(e.target.value); markEdited('amount') }}
               placeholder="例: 5000"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           </div>
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">説明・用途</label>
-            <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3}
+            <label className="text-sm font-medium text-gray-700 block mb-1">
+              説明・用途{aiFields.has('desc') && <AiBadge />}
+            </label>
+            <textarea value={desc}
+              onChange={(e) => { setDesc(e.target.value); markEdited('desc') }} rows={3}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none"
-              placeholder="任意" />
+              placeholder="例: ○○社との打ち合わせ時の飲食代" />
           </div>
         </div>
-        <div className="flex gap-3 px-6 pb-6">
+        <div className="flex gap-3 px-6 pb-6 pt-2">
           <button onClick={onClose}
             className="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 font-medium">
             キャンセル
           </button>
-          <button onClick={save} disabled={saving || !date || !accountId || !amount}
-            data-help="入力した内容で経費を申請します。発生日・勘定科目・金額が必須です。"
+          <button onClick={save} disabled={saving || reading || !date || !accountId || !amount || !desc.trim()}
+            data-help="入力した内容で経費を申請します。発生日・勘定科目・金額・説明が必須です。領収書を選んでいる場合は一緒に添付されます。"
             className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium">
             {saving ? '申請中...' : '申請する'}
           </button>

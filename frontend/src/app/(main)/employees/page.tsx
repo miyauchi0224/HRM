@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Users, Plus, Search, X, Pencil, Check, Trash2, PhoneCall, AlertCircle, Camera } from 'lucide-react'
+import PersonnelPanel from './components/PersonnelPanel'
 
 interface EmergencyContact {
   id: string
@@ -529,6 +530,9 @@ function EmployeeDetail({ emp }: { emp: Employee }) {
 
         {/* 勤務先・通勤経路 */}
         <WorkplaceSection emp={emp} canEdit={canEdit} onSaved={() => qc.invalidateQueries({ queryKey: ['employee', emp.id] })} />
+
+        {/* 人事異動の履歴・登録、退職手続き（登録と退職手続きは人事のみ表示） */}
+        <PersonnelPanel emp={emp} />
       </div>
     </div>
   )

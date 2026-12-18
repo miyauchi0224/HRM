@@ -10,9 +10,13 @@ import {
   GanttChartSquare, CheckCircle2, Circle,
 } from 'lucide-react'
 import WorksheetConfirm, { type WorksheetPreview, type WorksheetCommitResult } from './components/WorksheetConfirm'
+import {
+  ClosingStatusBar, WorktimeSummary, ClosingApprovalPanel,
+  useClosing, usePendingClosings, apiErrorMessage,
+} from './components/ClosingPanel'
 
 type AttendanceStatus = 'not_started' | 'working' | 'break' | 'done'
-type Tab = 'clock' | 'export' | 'upload' | 'projects' | 'overtime36' | 'gantt'
+type Tab = 'clock' | 'export' | 'upload' | 'projects' | 'overtime36' | 'gantt' | 'closing'
 
 // ===== 月ナビゲーション用ユーティリティ =====
 function addMonths(ym: string, delta: number): string {
@@ -91,6 +95,12 @@ export default function AttendancePage() {
     (holidayData?.holidays ?? []).map(({ date, name }) => [date, name])
   )
 
+  // 月締めの状態。申請中・承認済（is_locked）の月は勤怠を編集できない
+  const { data: closing } = useClosing(yearMonth)
+  const isLocked = closing?.is_locked ?? false
+  // 自分が承認できる締め申請（上司用）。1 件でもあれば「締め承認」タブを出す
+  const { data: pendingClosings = [] } = usePendingClosings()
+
   const todayRecord = records.find((r: any) => r.date === today)
 
   const getStatus = (): AttendanceStatus => {
@@ -102,11 +112,14 @@ export default function AttendancePage() {
   const clockInMutation = useMutation({
     mutationFn: () => api.post('/api/v1/attendance/clock-in/', {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['attendance'] }),
+    // 今月が締め申請中・承認済のときなど、サーバーが断った理由を表示する
+    onError: (e) => alert(apiErrorMessage(e, '出勤の打刻に失敗しました')),
   })
 
   const clockOutMutation = useMutation({
     mutationFn: () => api.post('/api/v1/attendance/clock-out/', { break_minutes: breakMinutes }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['attendance'] }),
+    onError: (e) => alert(apiErrorMessage(e, '退勤の打刻に失敗しました')),
   })
 
   const updateMutation = useMutation({
@@ -116,9 +129,11 @@ export default function AttendancePage() {
       qc.invalidateQueries({ queryKey: ['attendance'] })
       setEditId(null)
     },
+    onError: (e) => alert(apiErrorMessage(e, '勤怠の保存に失敗しました')),
   })
 
   const startEdit = (r: any) => {
+    if (isLocked) return   // 締め申請中・承認済の月は編集させない（API 側でも拒否される）
     setEditId(r.id)
     // 備考が未入力の場合、祝日名をデフォルトとして設定
     const defaultNote = r.note ?? (holidayMap[r.date] ? holidayMap[r.date] : '')
@@ -187,7 +202,13 @@ export default function AttendancePage() {
     { key: 'upload',     label: 'アップロード',   help: 'XLSX（OC作業表）または CSV ファイルから、勤怠をまとめて登録・更新できます。' },
     { key: 'projects',   label: 'プロジェクト',   help: 'プロジェクト（件番・名称・管理者）の一覧表示と、追加・編集・削除ができます。' },
     { key: 'gantt',      label: 'ガントチャート', help: 'プロジェクトごとのタスクと日程を、ガントチャート（横棒の工程表）で管理できます。' },
-    ...(isManager ? [{ key: 'overtime36' as Tab, label: '36協定状況', help: '社員ごとの月間・年間の残業時間と、36協定の基準に対する状態を確認できます。上司・人事などの権限がある人にだけ表示されます。' }] : []),
+    ...(isManager ? [{ key: 'overtime36' as Tab, label: '36協定状況', help: '社員ごとの月間・年間の残業時間、深夜・休日労働時間、勤務間インターバルの不足回数を確認できます。上司・人事などの権限がある人にだけ表示されます。' }] : []),
+    // 締め承認: 管理職ロールの人と、部下から申請が届いている上司に表示する
+    ...(isManager || pendingClosings.length > 0 ? [{
+      key: 'closing' as Tab,
+      label: pendingClosings.length > 0 ? `締め承認（${pendingClosings.length}）` : '締め承認',
+      help: '部下から届いた勤怠の締め申請を、承認または差戻しできます。',
+    }] : []),
   ]
 
   return (
@@ -321,6 +342,12 @@ export default function AttendancePage() {
             )}
           </div>
 
+          {/* 月締めの状態と「締め申請」ボタン */}
+          <ClosingStatusBar yearMonth={yearMonth} />
+
+          {/* 当月の労働時間・深夜・休日労働・勤務間インターバル */}
+          <WorktimeSummary yearMonth={yearMonth} />
+
           {/* 勤怠一覧 */}
           <div className="bg-white rounded-xl border border-gray-200 p-5 overflow-x-auto">
             <h2 className="font-semibold text-gray-700 mb-4">
@@ -358,7 +385,7 @@ export default function AttendancePage() {
                                     : isSaturday            ? 'text-blue-600 font-semibold'
                                     :                         'text-gray-600'
                     return (
-                    <tr key={r.id} className={`border-b border-gray-50 ${rowBg}`} onDoubleClick={() => editId !== r.id && startEdit(r)} data-help={editId !== r.id ? 'この行をダブルクリックすると、時刻・休憩・プロジェクト・備考を編集できます。' : undefined}>
+                    <tr key={r.id} className={`border-b border-gray-50 ${rowBg}`} onDoubleClick={() => editId !== r.id && startEdit(r)} data-help={editId === r.id ? undefined : isLocked ? '締め申請中・承認済の月のため編集できません。' : 'この行をダブルクリックすると、時刻・休憩・プロジェクト・備考を編集できます。'}>
                       {editId === r.id ? (
                         <>
                           {/* 編集行 */}
@@ -541,14 +568,17 @@ export default function AttendancePage() {
                               : '—'}
                           </td>
                           <td className="py-2">
-                            <button
-                              onClick={() => startEdit(r)}
-                              className="p-1 text-gray-300 hover:text-blue-500 transition-colors"
-                              aria-label="編集"
-                              data-help="この日の時刻・休憩・プロジェクト・備考を編集できる状態にします。"
-                            >
-                              <Pencil size={13} />
-                            </button>
+                            {/* 締め申請中・承認済の月は編集ボタンを出さない */}
+                            {!isLocked && (
+                              <button
+                                onClick={() => startEdit(r)}
+                                className="p-1 text-gray-300 hover:text-blue-500 transition-colors"
+                                aria-label="編集"
+                                data-help="この日の時刻・休憩・プロジェクト・備考を編集できる状態にします。"
+                              >
+                                <Pencil size={13} />
+                              </button>
+                            )}
                           </td>
                         </>
                       )}
@@ -597,6 +627,11 @@ export default function AttendancePage() {
       {/* === タブ: 36協定状況 === */}
       {activeTab === 'overtime36' && (
         <OvertimeDashboardPanel />
+      )}
+
+      {/* === タブ: 締め承認（上司用） === */}
+      {activeTab === 'closing' && (
+        <ClosingApprovalPanel />
       )}
     </div>
   )
@@ -1504,27 +1539,51 @@ function OvertimeDashboardPanel() {
   const employees: any[] = data?.employees ?? []
   const redCount    = employees.filter((e) => e.risk_level === 'red').length
   const yellowCount = employees.filter((e) => e.risk_level === 'yellow').length
+  // 勤務間インターバル（前日の終業〜当日の始業の休息）が基準に満たない日があった人数
+  const intervalCount  = employees.filter((e) => e.interval_shortage_count > 0).length
+  const intervalHours  = data?.interval_threshold_hours ?? 11
+
+  // 表と同じ内容を CSV でダウンロード
+  const downloadCsv = async () => {
+    const res = await api.get(`/api/v1/attendance/overtime-dashboard-csv/?year_month=${yearMonth}`, { responseType: 'blob' })
+    const url = URL.createObjectURL(new Blob([res.data]))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `overtime_${yearMonth}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-6xl">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <ShieldAlert size={20} className="text-orange-500" />
           <h2 className="font-semibold text-gray-700">36協定 残業時間モニタリング</h2>
         </div>
-        <input
-          type="month"
-          value={yearMonth}
-          onChange={(e) => setYearMonth(e.target.value)}
-          className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
-        />
+        <div className="flex items-center gap-2">
+          <input
+            type="month"
+            value={yearMonth}
+            onChange={(e) => setYearMonth(e.target.value)}
+            className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
+          />
+          <button
+            onClick={downloadCsv}
+            data-help="表示中の月の一覧（残業・深夜・休日労働・インターバル不足）を CSV でダウンロードします。"
+            className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50"
+          >
+            <Download size={14} /> CSV
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mb-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         {[
           { label: '全社員', value: employees.length, cls: 'bg-white border-gray-200 text-gray-700' },
           { label: '⚠ 警告（45h超）', value: yellowCount, cls: 'bg-yellow-50 border-yellow-200 text-yellow-700' },
           { label: '🚨 超過（60h超/360h超）', value: redCount, cls: 'bg-red-50 border-red-200 text-red-700' },
+          { label: `インターバル不足（${intervalHours}h未満）`, value: intervalCount, cls: 'bg-white border-gray-200 text-gray-700' },
         ].map((item) => (
           <div key={item.label} className={`rounded-xl border p-4 text-center ${item.cls}`}>
             <p className="text-2xl font-bold">{item.value}</p>
@@ -1533,11 +1592,11 @@ function OvertimeDashboardPanel() {
         ))}
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
         {isLoading ? (
           <p className="text-gray-400 text-sm p-6 text-center">読み込み中...</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead className="bg-gray-50">
               <tr className="text-gray-500 text-xs">
                 <th className="text-left px-4 py-3 font-medium">社員番号</th>
@@ -1547,6 +1606,9 @@ function OvertimeDashboardPanel() {
                 <th className="text-right px-4 py-3 font-medium">月間残業(h)</th>
                 <th className="text-right px-4 py-3 font-medium">年間残業(h)</th>
                 <th className="text-center px-4 py-3 font-medium">状態</th>
+                <th className="text-right px-4 py-3 font-medium">深夜(h)</th>
+                <th className="text-right px-4 py-3 font-medium">休日(h)</th>
+                <th className="text-right px-4 py-3 font-medium">インターバル不足</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -1565,18 +1627,26 @@ function OvertimeDashboardPanel() {
                         {cfg.label}
                       </span>
                     </td>
+                    <td className="px-4 py-3 text-right font-mono">{emp.night_hours}</td>
+                    <td className="px-4 py-3 text-right font-mono">{emp.holiday_work_hours}</td>
+                    {/* 不足があるときは色だけでなく「回」の文字と太字でも分かるようにする */}
+                    <td className={`px-4 py-3 text-right font-mono ${emp.interval_shortage_count > 0 ? 'text-red-700 font-semibold' : 'text-gray-500'}`}>
+                      {emp.interval_shortage_count > 0 ? `${emp.interval_shortage_count}回` : '—'}
+                    </td>
                   </tr>
                 )
               })}
               {employees.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">データがありません</td></tr>
+                <tr><td colSpan={10} className="px-4 py-8 text-center text-gray-400">データがありません</td></tr>
               )}
             </tbody>
           </table>
         )}
       </div>
       <p className="text-xs text-gray-400 mt-2">
-        閾値: 月45h超で警告 / 月60h超または年360h超で超過（36協定基準）
+        閾値: 月45h超で警告 / 月60h超または年360h超で超過（36協定基準）。
+        深夜 = 22:00〜翌5:00 の労働、休日 = 土日・祝日の労働、
+        インターバル不足 = 前日の終業から当日の始業までが {intervalHours} 時間未満だった日数。
       </p>
     </div>
   )

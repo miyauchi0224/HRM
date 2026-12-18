@@ -5,6 +5,7 @@
  * 機能概要:
  *  - 左カラム: プロジェクト一覧 + 新規作成 / CSV一括登録
  *  - 右カラム: 選択プロジェクトのガントチャート + タスク管理
+ *  - 上部のタブで「原価」に切り替えると、プロジェクト原価管理（components/CostPanel）を表示
  *
  * データフロー:
  *  React Query でサーバー状態を管理。
@@ -16,8 +17,9 @@ import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import {
   GanttChartSquare, Plus, Pencil, Trash2, X,
-  Download, Upload, Users, Calendar,
+  Download, Upload, Users, Calendar, Coins,
 } from 'lucide-react'
+import CostPanel from './components/CostPanel'
 
 // ─── 型定義 ────────────────────────────────────────────────────────────────
 
@@ -139,6 +141,8 @@ export default function ProjectPage() {
   const isCustomer = user?.role === 'customer'
 
   // ── ローカル状態 ──
+  // 画面の切り替え: 'tasks' = タスク・ガントチャート / 'cost' = 原価管理
+  const [view,            setView]            = useState<'tasks' | 'cost'>('tasks')
   const [selectedId,      setSelectedId]      = useState<string | null>(null)
   const [showNewProject,  setShowNewProject]   = useState(false)
   const [projectForm,     setProjectForm]      = useState<ProjectFormState>(BLANK_PROJECT_FORM)
@@ -348,7 +352,40 @@ export default function ProjectPage() {
   // ── レンダリング ──────────────────────────────────────────────────────────
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-4rem)] overflow-hidden">
+
+      {/* ══ 画面切り替えタブ（顧客には原価タブを出さない） ══ */}
+      {!isCustomer && (
+        <div className="flex gap-1 px-4 pt-2 border-b border-gray-200 bg-white flex-shrink-0">
+          {([
+            { key: 'tasks', label: 'タスク・ガントチャート', icon: GanttChartSquare,
+              help: 'プロジェクトの一覧と、タスクの工程表（ガントチャート）を表示します。' },
+            { key: 'cost', label: '原価', icon: Coins,
+              help: 'プロジェクトごとの作業時間・人件費を予算と比べて確認できます。金額は管理職以上に表示されます。' },
+          ] as const).map(({ key, label, icon: Icon, help }) => (
+            <button
+              key={key}
+              onClick={() => setView(key)}
+              data-help={help}
+              className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
+                view === key
+                  ? 'bg-gray-50 border border-b-gray-50 border-gray-200 text-blue-600 -mb-px'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Icon size={15} /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {view === 'cost' ? (
+        /* ══ 原価管理 ══ */
+        <div className="flex-1 overflow-auto bg-gray-50 p-6">
+          <CostPanel />
+        </div>
+      ) : (
+      <div className="flex flex-1 min-h-0 overflow-hidden">
 
       {/* ══ 左カラム: プロジェクト一覧 ══ */}
       <div className="w-80 flex-shrink-0 border-r border-gray-200 bg-white flex flex-col">
@@ -648,6 +685,8 @@ export default function ProjectPage() {
           </div>
         )}
       </div>
+      </div>
+      )}
     </div>
   )
 }

@@ -8,6 +8,9 @@ class SkillSerializer(serializers.ModelSerializer):
     category_display = serializers.CharField(source='get_category_display', read_only=True)
     certificate_file = serializers.FileField(read_only=True)
     certificate_url  = serializers.SerializerMethodField()
+    # 有効期限の状態（none / valid / expiring / expired）と残り日数。モデルのプロパティをそのまま返す
+    expiry_status     = serializers.CharField(read_only=True)
+    days_until_expiry = serializers.IntegerField(read_only=True)
 
     class Meta:
         model  = Skill
@@ -15,9 +18,11 @@ class SkillSerializer(serializers.ModelSerializer):
             'id', 'skill_name', 'category', 'category_display',
             'level', 'organizer', 'certified_date', 'expiry_date', 'note',
             'employee_name', 'certificate_file', 'certificate_url',
+            'expiry_status', 'days_until_expiry',
         ]
         read_only_fields = ['id', 'employee_name', 'category_display',
-                            'certificate_file', 'certificate_url']
+                            'certificate_file', 'certificate_url',
+                            'expiry_status', 'days_until_expiry']
 
     def get_certificate_url(self, obj) -> str | None:
         if not obj.certificate_file:

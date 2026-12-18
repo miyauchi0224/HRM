@@ -52,8 +52,13 @@ export default function LoginForm() {
       const res = await login(data.email, data.password)
       setUser(res.user)
       router.push('/')
-    } catch {
-      setError('メールアドレスまたはパスワードが正しくありません')
+    } catch (e: any) {
+      // 連続失敗でロックされたとき（429）は、サーバーの案内文（あと何分か）をそのまま表示する
+      if (e?.response?.status === 429 && e.response.data?.detail) {
+        setError(e.response.data.detail)
+      } else {
+        setError('メールアドレスまたはパスワードが正しくありません')
+      }
     }
   }
 

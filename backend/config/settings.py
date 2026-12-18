@@ -145,6 +145,11 @@ SIMPLE_JWT = {
     'BLACKLIST_AFTER_ROTATION': True,
 }
 
+# ── ログイン連続失敗時のアカウントロック（apps/common/lockout.py） ──
+LOGIN_LOCK_MAX_FAILURES   = config('LOGIN_LOCK_MAX_FAILURES', default=10, cast=int)    # この回数連続で失敗したらロック
+LOGIN_LOCK_WINDOW_MINUTES = config('LOGIN_LOCK_WINDOW_MINUTES', default=15, cast=int)  # 「連続」とみなす時間幅（分）
+LOGIN_LOCK_MINUTES        = config('LOGIN_LOCK_MINUTES', default=30, cast=int)         # ロックする時間（分）
+
 # ── CORS ─────────────────────────────────────────────────────────
 CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:3000', cast=Csv())
 CORS_ALLOW_CREDENTIALS = True

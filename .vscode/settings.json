@@ -1,0 +1,5 @@
+{
+    // Markdown Preview Enhanced が PlantUML の図を描くために使う plantuml.jar の場所。
+    // ※ この PC 専用の絶対パス。別の PC では、その PC に置いた plantuml.jar のパスに書き換える。
+    "markdown-preview-enhanced.plantumlJarPath": "C:\\Users\\MiyauchiHitoshi\\tools\\plantuml\\plantuml.jar"
+}

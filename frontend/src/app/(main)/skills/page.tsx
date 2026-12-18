@@ -2,7 +2,9 @@
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
-import { Award, Plus, AlertTriangle, Upload, Download, X, Image as ImageIcon } from 'lucide-react'
+import { Award, Plus, AlertTriangle, Upload, Download, X, Bell, Image as ImageIcon } from 'lucide-react'
+import { useAuthStore } from '@/lib/store'
+import EngineerSearchPanel, { type ExpiryStatus } from './components/EngineerSearch'
 
 interface Skill {
   id: string
@@ -16,6 +18,9 @@ interface Skill {
   note: string
   certificate_file: string | null
   certificate_url: string | null
+  // 有効期限の状態（サーバー側で判定）: none=期限なし / valid=有効 / expiring=まもなく期限 / expired=期限切れ
+  expiry_status: ExpiryStatus
+  days_until_expiry: number | null
 }
 
 const CATEGORY_OPTIONS = [
@@ -28,16 +33,28 @@ const CATEGORY_OPTIONS = [
   { value: 'other',       label: 'その他' },
 ]
 
-function daysUntil(dateStr: string | null): number | null {
-  if (!dateStr) return null
-  return Math.round((new Date(dateStr).getTime() - Date.now()) / 86400000)
-}
-
 export default function SkillsPage() {
   const [showNew, setShowNew] = useState(false)
   const [certUploading, setCertUploading] = useState<string | null>(null)
   const certRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const qc = useQueryClient()
+
+  // ログイン中のユーザーの役割で、表示する機能を切り替える
+  const role = useAuthStore((s) => s.user?.role) ?? ''
+  const isManager = ['manager', 'hr', 'accounting', 'admin'].includes(role)   // 管理職以上: 技術者検索
+  const isHR = ['hr', 'admin'].includes(role)                                 // 人事: 期限通知の手動実行
+  const [tab, setTab] = useState<'mine' | 'search'>('mine')
+
+  // 期限通知の手動実行（人事のみ）。毎日の定期実行と同じ処理を、いますぐ動かす
+  const notifyMut = useMutation({
+    mutationFn: () => api.post('/api/v1/skills/notify-expiry/', {}).then((r) => r.data),
+    onSuccess: (res: { notified_count: number; manager_count: number }) => alert(
+      res.notified_count === 0
+        ? '新しく通知する資格はありませんでした（通知済み、または期限まで90日以上あります）'
+        : `資格 ${res.notified_count}件を本人に、上司 ${res.manager_count}名に通知しました`,
+    ),
+    onError: () => alert('通知の送信に失敗しました'),
+  })
 
   const { data: skills = [], isLoading } = useQuery<Skill[]>({
     queryKey: ['skills'],
@@ -75,10 +92,9 @@ export default function SkillsPage() {
     a.click()
   }
 
-  const expiringSoon = skills.filter((s) => {
-    const d = daysUntil(s.expiry_date)
-    return d !== null && d <= 90 && d >= 0
-  })
+  // 注意表示に出す資格（期限切れ／まもなく期限）
+  const expired      = skills.filter((s) => s.expiry_status === 'expired')
+  const expiringSoon = skills.filter((s) => s.expiry_status === 'expiring')
 
   return (
     <div>
@@ -86,22 +102,84 @@ export default function SkillsPage() {
         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           <Award size={22} /> 取得資格登録
         </h1>
-        <button onClick={() => setShowNew(true)} data-help="スキル・資格を新しく登録する入力画面を開きます。"
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-          <Plus size={16} /> 追加
-        </button>
+        <div className="flex items-center gap-2">
+          {isHR && (
+            <button
+              type="button"
+              disabled={notifyMut.isPending}
+              onClick={() => {
+                if (confirm('全社員の資格について、期限の通知（90日前・30日前・期限切れ）を本人と上司に送りますか？\n（同じ段階で通知済みの資格には送りません）')) {
+                  notifyMut.mutate()
+                }
+              }}
+              data-help="全社員の資格の有効期限を確認し、90日前・30日前・期限切れの通知を本人と上司に送ります。同じ通知が重複して届くことはありません。"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 disabled:text-gray-400"
+            >
+              <Bell size={14} /> {notifyMut.isPending ? '送信中...' : '期限通知を送る'}
+            </button>
+          )}
+          <button onClick={() => setShowNew(true)} data-help="スキル・資格を新しく登録する入力画面を開きます。"
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+            <Plus size={16} /> 追加
+          </button>
+        </div>
       </div>
 
-      {/* 期限アラート */}
+      {/* タブ（「技術者検索」は管理職以上のみ表示） */}
+      {isManager && (
+        <div className="flex gap-1 border-b border-gray-200 mb-5" role="tablist">
+          {([
+            { key: 'mine',   label: '資格一覧' },
+            { key: 'search', label: '技術者検索' },
+          ] as const).map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
+              className={`px-4 py-2 text-sm border-b-2 -mb-px ${
+                tab === t.key
+                  ? 'border-blue-600 text-blue-700 font-semibold'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* 技術者検索（管理職以上） */}
+      {tab === 'search' && isManager && <EngineerSearchPanel categories={CATEGORY_OPTIONS} />}
+
+      {tab === 'mine' && (<>
+      {/* 期限切れの注意表示 */}
+      {expired.length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
+          <p className="flex items-center gap-2 text-sm font-medium text-red-700 mb-2">
+            <AlertTriangle size={16} /> 期限切れの資格
+          </p>
+          <ul className="space-y-1 text-xs text-red-700">
+            {expired.map((s) => (
+              <li key={s.id}>
+                {s.skill_name}　{Math.abs(s.days_until_expiry ?? 0)} 日前に期限切れ（{s.expiry_date}）
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* まもなく期限の注意表示 */}
       {expiringSoon.length > 0 && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6">
           <p className="flex items-center gap-2 text-sm font-medium text-yellow-700 mb-2">
-            <AlertTriangle size={16} /> 有効期限が近い資格
+            <AlertTriangle size={16} /> まもなく期限の資格（90日以内）
           </p>
           <ul className="space-y-1 text-xs text-yellow-700">
             {expiringSoon.map((s) => (
               <li key={s.id}>
-                {s.skill_name}　あと {daysUntil(s.expiry_date)} 日（{s.expiry_date}）
+                {s.skill_name}　あと {s.days_until_expiry} 日（{s.expiry_date}）
               </li>
             ))}
           </ul>
@@ -119,8 +197,8 @@ export default function SkillsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {skills.map((s) => {
-            const days = daysUntil(s.expiry_date)
-            const expiring = days !== null && days <= 90 && days >= 0
+            const days = s.days_until_expiry
+            const expiring = s.expiry_status === 'expiring'
             return (
               <div key={s.id}
                 className={`bg-white rounded-xl border p-4 ${
@@ -133,12 +211,12 @@ export default function SkillsPage() {
                       <p className="font-medium text-gray-800 truncate">{s.skill_name}</p>
                       {days !== null && days < 0 && (
                         <span className="text-xs px-2 py-0.5 rounded-full font-bold bg-red-100 text-red-700 shrink-0">
-                          失効
+                          期限切れ
                         </span>
                       )}
                       {expiring && (
                         <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-yellow-100 text-yellow-700 shrink-0">
-                          まもなく期限切れ
+                          まもなく期限
                         </span>
                       )}
                     </div>
@@ -160,7 +238,7 @@ export default function SkillsPage() {
                     }>
                       有効期限: {s.expiry_date}
                       {days !== null && days >= 0 && ` （あと${days}日）`}
-                      {days !== null && days < 0 && ` （${Math.abs(days)}日前に失効）`}
+                      {days !== null && days < 0 && ` （${Math.abs(days)}日前に期限切れ）`}
                     </p>
                   )}
                   {s.note && <p className="truncate">備考: {s.note}</p>}
@@ -236,6 +314,7 @@ export default function SkillsPage() {
           })}
         </div>
       )}
+      </>)}
 
       {showNew && (
         <NewSkillModal

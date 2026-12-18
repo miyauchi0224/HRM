@@ -400,6 +400,103 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
   )
 }
 
+// ===== 日報から月報の下書き（AI）=====
+// POST /api/v1/mbo/report-draft/ の応答。draft のキーは月報の入力欄と同じ名前。
+interface MonthlyDraftResult {
+  is_ai_generated: boolean
+  draft: { action_content: string; result: string; next_month_issue: string }
+  notes: string[]
+  source: {
+    month: string
+    daily_report_count: number
+    project_hours: { code: string; name: string; hours: number }[]
+    todo_done_count: number
+    todo_open_count: number
+    goal_title: string | null
+    truncated: boolean
+    truncated_notice: string
+  }
+}
+
+/**
+ * 月報の下書きを AI に作らせるフック（フック = 状態と処理をまとめて再利用する React の仕組み）。
+ * React Query の useMutation を使い、生成中（isPending）・結果（data）・エラーを管理する。
+ * 下書きは保存されない。フォームに流し込むだけで、ユーザーが確認・修正してから登録する。
+ */
+function useMonthlyDraft(goalId: string, onDraft: (draft: MonthlyDraftResult['draft']) => void) {
+  const mutation = useMutation({
+    mutationFn: (month: string) =>
+      api.post<MonthlyDraftResult>('/api/v1/mbo/report-draft/', { month, goal_id: goalId }).then((r) => r.data),
+    onSuccess: (data) => onDraft(data.draft),
+  })
+
+  /** hasInput: 既に入力がある場合は、上書きしてよいか先に確認する（確認前に AI は呼ばない） */
+  const generate = (month: string, hasInput: boolean) => {
+    if (hasInput && !confirm('入力済みの内容があります。AI が作成する下書きで上書きしますか？\n（行動内容・結果・考察・次月の課題が置き換わります）')) return
+    mutation.mutate(month)
+  }
+
+  const err = mutation.error as any
+  return {
+    generate,
+    loading: mutation.isPending,
+    result: mutation.data ?? null,
+    error: mutation.isError
+      ? (err?.response?.data?.error ?? '下書きの作成に失敗しました。もう一度試すか、手入力で作成してください。')
+      : '',
+  }
+}
+
+/** 「日報から下書きを作成」ボタンと、生成中・結果・エラーの表示 */
+function MonthlyDraftPanel({
+  loading, error, result, onGenerate,
+}: {
+  loading: boolean
+  error: string
+  result: MonthlyDraftResult | null
+  onGenerate: () => void
+}) {
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={onGenerate}
+        disabled={loading}
+        data-help="対象月に自分が書いた日報・プロジェクト別作業時間・TODO・この目標をもとに、AIが月報の下書きを作って入力欄に入れます。保存はされないので、内容を確認・修正してから登録してください。設定画面で登録した自分の API キーを使います。"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 hover:bg-purple-700 disabled:bg-gray-300 text-white"
+      >
+        {loading
+          ? <><span className="animate-spin inline-block">⟳</span> 下書きを作成中...（数十秒かかることがあります）</>
+          : <><Sparkles size={13} /> 日報から下書きを作成</>
+        }
+      </button>
+      {error && (
+        <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2 py-1.5">{error}</p>
+      )}
+      {result && !loading && (
+        <div className="text-xs bg-purple-50 border border-purple-200 rounded px-2 py-2 space-y-1">
+          <p className="font-medium text-purple-800 flex items-center gap-1">
+            <Sparkles size={12} /> AI が作成した内容です。必ず確認し、事実と違う点は修正してください。
+          </p>
+          <p className="text-gray-600">
+            材料: 日報 {result.source.daily_report_count}件
+            {result.source.project_hours.length > 0 && <> ／ 作業時間 {result.source.project_hours.length}プロジェクト</>}
+            {result.source.todo_done_count > 0 && <> ／ 完了TODO {result.source.todo_done_count}件</>}
+          </p>
+          {result.source.truncated && (
+            <p className="text-amber-700">{result.source.truncated_notice}</p>
+          )}
+          {result.notes.length > 0 && (
+            <ul className="list-disc pl-4 text-amber-700">
+              {result.notes.map((n, i) => <li key={i}>{n}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ===== 月間報告カード =====
 function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => void }) {
   const [editing, setEditing]         = useState(false)
@@ -412,6 +509,14 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
   const [aiLoading, setAiLoading]     = useState(false)
   const [aiText, setAiText]           = useState(report.ai_suggestion)
   const [nextIssueAiLoading, setNextIssueAiLoading] = useState(false)
+
+  // 日報から下書きを作成（AI）。結果は入力欄に入れるだけで、保存は「保存」ボタンで行う
+  const monthlyDraft = useMonthlyDraft(report.goal, (d) => {
+    setAction(d.action_content)
+    setResult(d.result)
+    setNextIssue(d.next_month_issue)
+  })
+  const hasDraftInput = !!(action.trim() || result.trim() || nextIssue.trim())
 
   const submitReport = async () => {
     setSubmitting(true)
@@ -483,6 +588,12 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
 
       {editing ? (
         <div className="space-y-3">
+          <MonthlyDraftPanel
+            loading={monthlyDraft.loading}
+            error={monthlyDraft.error}
+            result={monthlyDraft.result}
+            onGenerate={() => monthlyDraft.generate(report.month.slice(0, 7), hasDraftInput)}
+          />
           <div>
             <label className="text-xs text-gray-500 block mb-1">行動内容</label>
             <textarea
@@ -641,6 +752,14 @@ function NewReportForm({ goalId, onSaved, submittedMonths = [] }: { goalId: stri
   const [saving, setSaving]       = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
 
+  // 日報から下書きを作成（AI）。結果は入力欄に入れるだけで、保存は「登録」ボタンで行う
+  const monthlyDraft = useMonthlyDraft(goalId, (d) => {
+    setAction(d.action_content)
+    setResult(d.result)
+    setNextIssue(d.next_month_issue)
+  })
+  const hasDraftInput = !!(action.trim() || result.trim() || nextIssue.trim())
+
   const save = async () => {
     setSaving(true)
     try {
@@ -703,6 +822,12 @@ function NewReportForm({ goalId, onSaved, submittedMonths = [] }: { goalId: stri
           <p className="text-xs text-red-500 mt-1">この月は既に提出済みです。別の月を選択してください。</p>
         )}
       </div>
+      <MonthlyDraftPanel
+        loading={monthlyDraft.loading}
+        error={monthlyDraft.error}
+        result={monthlyDraft.result}
+        onGenerate={() => monthlyDraft.generate(month, hasDraftInput)}
+      />
       <div>
         <label className="text-xs text-gray-500 block mb-1">行動内容</label>
         <textarea

@@ -98,3 +98,122 @@ class FamilyMember(SoftDeleteModel):
 
     class Meta:
         verbose_name = '家族構成'
+
+
+class PersonnelChange(SoftDeleteModel):
+    """
+    人事異動の履歴（発令の記録）。
+
+    - before_*: 変更前の値。登録時点（予定の場合は反映時点）の Employee から自動で控える
+    - after_* : 変更後の値。空（None / 空文字）の項目は「変更なし」を意味する
+    - 発令日（effective_date）が今日以前なら登録と同時に Employee に反映し、
+      未来日なら「予定」で保存して、発令日に管理コマンド（apply_personnel_changes）で反映する
+    """
+
+    class ChangeType(models.TextChoices):
+        TRANSFER          = 'transfer',          '異動'
+        PROMOTION         = 'promotion',         '昇格'
+        DEMOTION          = 'demotion',          '降格'
+        POSITION_CHANGE   = 'position_change',   '役職変更'
+        EMPLOYMENT_CHANGE = 'employment_change', '雇用形態変更'
+        RETIREMENT        = 'retirement',        '退職'
+        OTHER             = 'other',             'その他'
+
+    class Status(models.TextChoices):
+        SCHEDULED = 'scheduled', '予定'
+        APPLIED   = 'applied',   '反映済'
+        CANCELLED = 'cancelled', '取消'
+
+    id             = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee       = models.ForeignKey(Employee, on_delete=models.CASCADE,
+                                       related_name='personnel_changes', verbose_name='対象社員')
+    change_type    = models.CharField(max_length=20, choices=ChangeType.choices, verbose_name='種別')
+    effective_date = models.DateField(verbose_name='発令日')
+    # 変更前
+    before_department      = models.CharField(max_length=100, blank=True, verbose_name='変更前の部署')
+    before_position        = models.CharField(max_length=100, blank=True, verbose_name='変更前の役職')
+    before_grade           = models.PositiveIntegerField(null=True, blank=True, verbose_name='変更前の等級')
+    before_employment_type = models.CharField(max_length=20, blank=True, verbose_name='変更前の雇用形態')
+    # 変更後（空 = 変更なし）
+    after_department       = models.CharField(max_length=100, blank=True, verbose_name='変更後の部署')
+    after_position         = models.CharField(max_length=100, blank=True, verbose_name='変更後の役職')
+    after_grade            = models.PositiveIntegerField(null=True, blank=True, verbose_name='変更後の等級')
+    after_employment_type  = models.CharField(max_length=20, blank=True,
+                                              choices=Employee.EmploymentType.choices,
+                                              verbose_name='変更後の雇用形態')
+    status         = models.CharField(max_length=20, choices=Status.choices,
+                                      default=Status.SCHEDULED, verbose_name='状態')
+    applied_at     = models.DateTimeField(null=True, blank=True, verbose_name='反映日時')
+    note           = models.TextField(blank=True, verbose_name='備考')
+    created_by     = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                       related_name='personnel_changes_created', verbose_name='登録者')
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = '人事異動'
+        ordering     = ['-effective_date', '-created_at']
+
+    def __str__(self):
+        return f'{self.employee.full_name} {self.get_change_type_display()}（{self.effective_date}）'
+
+
+class RetirementProcedure(SoftDeleteModel):
+    """
+    退職手続き。
+
+    開始すると手動チェック項目（RetirementChecklistItem）が作られる。
+    貸与資産・承認待ちなどの「自動で洗い出す項目」は DB に保存せず、
+    表示のたびに最新の状態を集計する（services.build_retirement_auto_checks）。
+    """
+
+    class Status(models.TextChoices):
+        IN_PROGRESS = 'in_progress', '手続き中'
+        RETIRED     = 'retired',     '退職処理済'
+        CANCELLED   = 'cancelled',   '取消'
+
+    id          = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee    = models.ForeignKey(Employee, on_delete=models.CASCADE,
+                                    related_name='retirement_procedures', verbose_name='対象社員')
+    retire_date = models.DateField(verbose_name='退職日')
+    reason      = models.TextField(blank=True, verbose_name='退職理由・メモ')
+    status      = models.CharField(max_length=20, choices=Status.choices,
+                                   default=Status.IN_PROGRESS, verbose_name='状態')
+    # 退職手続きと対になる人事異動（種別=退職）の履歴
+    personnel_change = models.ForeignKey(PersonnelChange, on_delete=models.SET_NULL, null=True, blank=True,
+                                         related_name='retirement_procedures')
+    # 退職処理（アカウント無効化）の記録。取り消すときに元へ戻すために使う
+    account_was_active  = models.BooleanField(default=True, verbose_name='処理前のアカウント有効状態')
+    account_disabled_at = models.DateTimeField(null=True, blank=True, verbose_name='アカウント無効化日時')
+    processed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='retirements_processed', verbose_name='退職処理の実行者')
+    created_by  = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='retirements_created', verbose_name='登録者')
+    created_at  = models.DateTimeField(auto_now_add=True)
+    updated_at  = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = '退職手続き'
+        ordering     = ['-retire_date', '-created_at']
+
+    def __str__(self):
+        return f'{self.employee.full_name} 退職手続き（{self.retire_date}）'
+
+
+class RetirementChecklistItem(SoftDeleteModel):
+    """退職手続きの手動チェック項目（社員証の返却・離職票の発行 など）"""
+    id         = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    procedure  = models.ForeignKey(RetirementProcedure, on_delete=models.CASCADE, related_name='items')
+    title      = models.CharField(max_length=200, verbose_name='項目名')
+    is_default = models.BooleanField(default=False, verbose_name='既定の項目')
+    is_done    = models.BooleanField(default=False, verbose_name='完了')
+    done_at    = models.DateTimeField(null=True, blank=True)
+    done_by    = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='retirement_items_done')
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = '退職チェック項目'
+        ordering     = ['sort_order', 'id']
+
+    def __str__(self):
+        return self.title

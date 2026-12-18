@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { CalendarOff, Plus, X } from 'lucide-react'
+import { useAuthStore } from '@/lib/store'
+import { MyObligationCard, ObligationListPanel } from './components/Obligation'
 
 // ===== 型定義 =====
 interface LeaveBalance {
@@ -44,6 +46,12 @@ export default function LeavePage() {
   const [showNew, setShowNew] = useState(false)
   const qc = useQueryClient()
 
+  // ログイン中のユーザーの役割で、「年5日取得チェック」タブを出すか決める
+  const role = useAuthStore((s) => s.user?.role) ?? ''
+  const isHR = ['hr', 'admin'].includes(role)
+  const canSeeObligationList = ['supervisor', 'manager', 'hr', 'accounting', 'admin'].includes(role)
+  const [tab, setTab] = useState<'mine' | 'obligation'>('mine')
+
   // 有給残日数
   const { data: balances = [] } = useQuery<LeaveBalance[]>({
     queryKey: ['leave-balances'],
@@ -58,7 +66,12 @@ export default function LeavePage() {
 
   const cancelMutation = useMutation({
     mutationFn: (id: string) => api.patch(`/api/v1/leave/requests/${id}/cancel/`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['leave-requests'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['leave-requests'] })
+      // 取消で使用日数が戻るので、残日数と年5日取得の状況も取り直す
+      qc.invalidateQueries({ queryKey: ['leave-balances'] })
+      qc.invalidateQueries({ queryKey: ['leave-obligation'] })
+    },
   })
 
   const currentBalance = balances.find((b) => b.fiscal_year === fiscalYear)
@@ -78,6 +91,35 @@ export default function LeavePage() {
         </button>
       </div>
 
+      {/* タブ（人事・上司のみ表示。一般社員は自分の画面だけ） */}
+      {canSeeObligationList && (
+        <div className="flex gap-1 border-b border-gray-200 mb-5" role="tablist">
+          {([
+            { key: 'mine',       label: '自分の休暇' },
+            { key: 'obligation', label: '年5日取得チェック' },
+          ] as const).map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
+              className={`px-4 py-2 text-sm border-b-2 -mb-px ${
+                tab === t.key
+                  ? 'border-blue-600 text-blue-700 font-semibold'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* 人事・上司向け: 年5日取得の一覧 */}
+      {tab === 'obligation' && canSeeObligationList && <ObligationListPanel isHR={isHR} />}
+
+      {tab === 'mine' && (<>
       {/* 有給残日数カード */}
       {currentBalance && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
@@ -94,6 +136,9 @@ export default function LeavePage() {
           ))}
         </div>
       )}
+
+      {/* 年5日取得の状況（対象者のみ表示。不足があり期限が近いと目立つ色になる） */}
+      <MyObligationCard />
 
       {/* 申請一覧 */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -160,6 +205,7 @@ export default function LeavePage() {
           </table>
         )}
       </div>
+      </>)}
 
       {/* 新規申請モーダル */}
       {showNew && (

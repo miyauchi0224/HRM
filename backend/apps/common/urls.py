@@ -11,5 +11,6 @@ router.register('audit-logs',  views.AuditLogViewSet,  basename='audit-log')
 urlpatterns = [
     path('summary/', views.SummaryView.as_view(),   name='system-logs-summary'),
     path('users/',   views.UserUsageView.as_view(), name='system-logs-users'),
+    path('locked-accounts/', views.LockedAccountsView.as_view(), name='system-logs-locked-accounts'),
     path('', include(router.urls)),
 ]

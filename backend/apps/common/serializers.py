@@ -62,7 +62,7 @@ class LoginLogSerializer(_UserFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model  = LoginLog
         fields = ['id', 'timestamp', 'user_id', 'user_name', 'user_email', 'email',
-                  'event', 'event_label', 'ip_address', 'user_agent']
+                  'event', 'event_label', 'ip_address', 'user_agent', 'note']
 
 
 class AccessLogSerializer(_UserFieldsMixin, serializers.ModelSerializer):

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Employee, EmergencyContact, FamilyMember
+from .models import Employee, EmergencyContact, FamilyMember, PersonnelChange, RetirementProcedure
 
 
 class EmergencyContactInline(admin.TabularInline):
@@ -18,3 +18,7 @@ class EmployeeAdmin(admin.ModelAdmin):
     list_filter   = ['department', 'employment_type', 'grade']
     search_fields = ['employee_number', 'last_name', 'first_name']
     inlines       = [EmergencyContactInline, FamilyMemberInline]
+
+
+admin.site.register(PersonnelChange)
+admin.site.register(RetirementProcedure)

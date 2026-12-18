@@ -1,5 +1,7 @@
+import csv
+import io
 from datetime import date, timedelta
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -9,7 +11,7 @@ from rest_framework.response import Response
 
 from .models import Skill
 from .serializers import SkillSerializer
-from apps.notifications.models import Notification
+from . import services
 from apps.common.mixins import SoftDeleteViewSetMixin
 
 
@@ -45,18 +47,76 @@ class SkillViewSet(SoftDeleteViewSetMixin, viewsets.ModelViewSet):
         if not request.user.is_manager:
             qs = qs.filter(employee__user=request.user)
 
-        # 期限切れ間近の通知を送信
-        for skill in qs:
-            days_left = (skill.expiry_date - date.today()).days
-            Notification.send(
-                user=skill.employee.user,
-                type_=Notification.NotificationType.SKILL_EXPIRY,
-                title=f'資格有効期限アラート：{skill.skill_name}',
-                message=f'{skill.skill_name}の有効期限まであと{days_left}日です（{skill.expiry_date}）',
-                related_url='/skills',
-            )
-
+        # ※ 以前はここで通知も送っていたが、画面を開くたびに同じ通知が重複するため廃止。
+        #    通知は notify_skill_expiry（管理コマンド）と notify-expiry API に一本化した。
         return Response(SkillSerializer(qs, many=True, context={'request': request}).data)
+
+    @action(detail=False, methods=['post'], url_path='notify-expiry')
+    def notify_expiry(self, request):
+        """
+        POST /api/v1/skills/notify-expiry/
+        資格の期限通知（90日前・30日前・期限切れ）を手動実行する。人事のみ。
+        管理コマンド notify_skill_expiry と同じ処理。body: {"dry_run": true}（省略可）
+        """
+        if not request.user.is_hr:
+            return Response({'error': '人事担当以上の権限が必要です'}, status=status.HTTP_403_FORBIDDEN)
+        dry_run = request.data.get('dry_run') in (True, 'true', '1', 1)
+        return Response(services.send_expiry_notifications(dry_run=dry_run))
+
+    # ----- 技術者検索 -----
+    def _search_engineers(self, request):
+        """クエリパラメータを読み取り、技術者検索を実行する（一覧と CSV の共通処理）"""
+        params = request.query_params
+        # ?skill_name=技術士,RCCM でも ?skill_name=技術士&skill_name=RCCM でも受け付ける
+        terms = services.split_terms(params.getlist('skill_name'))
+        conditions = {
+            'terms':      terms,
+            'category':   params.get('category', '').strip(),
+            'level':      params.get('level', '').strip(),
+            'department': params.get('department', '').strip(),
+            'valid_only': params.get('valid_only') in ('true', '1'),
+        }
+        return conditions, services.search_engineers(**conditions)
+
+    @action(detail=False, methods=['get'], url_path='engineer-search')
+    def engineer_search(self, request):
+        """
+        GET /api/v1/skills/engineer-search/?skill_name=技術士,RCCM&category=certificate&level=&department=&valid_only=true
+        資格から技術者（社員）を探す。管理職以上のみ。
+        資格名は部分一致、複数指定は AND 検索（すべて持つ社員だけ）。
+        """
+        if not request.user.is_manager:
+            return Response({'error': '管理職以上の権限が必要です'}, status=status.HTTP_403_FORBIDDEN)
+        conditions, results = self._search_engineers(request)
+        return Response({'conditions': conditions, 'count': len(results), 'results': results})
+
+    @action(detail=False, methods=['get'], url_path='engineer-search/export')
+    def engineer_search_export(self, request):
+        """
+        GET /api/v1/skills/engineer-search/export/?（検索と同じ条件）
+        技術者検索の結果を CSV でダウンロードする。1 行 = 1 資格（社員の情報は各行に繰り返す）。
+        """
+        if not request.user.is_manager:
+            return Response({'error': '管理職以上の権限が必要です'}, status=status.HTTP_403_FORBIDDEN)
+        _conditions, results = self._search_engineers(request)
+
+        status_label = {'none': '期限なし', 'valid': '有効', 'expiring': 'まもなく期限', 'expired': '期限切れ'}
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(['社員番号', '氏名', '部署', '役職', '資格名', 'カテゴリ', 'レベル',
+                         '発行機関', '取得日', '有効期限', '期限の状態', '検索条件に一致'])
+        for emp in results:
+            for s in emp['skills']:
+                writer.writerow([
+                    emp['employee_number'], emp['employee_name'], emp['department'], emp['position'],
+                    s['skill_name'], s['category_display'], s['level'], s['organizer'],
+                    s['certified_date'] or '', s['expiry_date'] or '',
+                    status_label[s['expiry_status']], '○' if s['matched'] else '',
+                ])
+        # 先頭に BOM（\ufeff）を付ける: Excel で開いたときの文字化け防止
+        response = HttpResponse('\ufeff' + output.getvalue(), content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="engineer_search.csv"'
+        return response
 
     @action(detail=True, methods=['post'], url_path='upload-certificate',
             parser_classes=[MultiPartParser, FormParser])

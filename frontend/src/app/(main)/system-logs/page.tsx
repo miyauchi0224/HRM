@@ -13,12 +13,12 @@
  * 画面上部の「期間」は、すべてのタブ（グラフ・表・ダウンロード）に共通で効く。
  */
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download, ScrollText, Search } from 'lucide-react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight, Download, LockKeyhole, ScrollText, Search } from 'lucide-react'
 import { clsx } from 'clsx'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
-import { ColumnChart, LineChart, RankedBars, SERIES_COLORS, formatCount } from './components/Charts'
+import { CHART_COLORS, ColumnChart, RankedBarChart, TrendLineChart, formatCount } from '@/components/charts'
 
 const BASE = '/api/v1/system-logs'
 
@@ -189,12 +189,14 @@ export default function SystemLogsPage() {
 
       {tab === 'overview' && <OverviewPanel range={range} />}
       {tab === 'users' && <UsersPanel range={range} rows={usage.data?.users ?? []} loading={usage.isLoading} />}
+      {tab === 'login' && <LockedAccountsPanel />}
       {tab === 'login' && (
         <LogTable
           key="login" range={range} endpoint="login-logs" name="login_logs" userOptions={userOptions}
           searchPlaceholder="氏名・メールアドレス・IPアドレス"
           filters={[{ param: 'event', label: '種別', options: [
             { value: 'login', label: 'ログイン成功' }, { value: 'failed', label: 'ログイン失敗' }, { value: 'logout', label: 'ログアウト' },
+            { value: 'locked', label: 'ロック中の拒否' }, { value: 'unlock', label: 'ロック解除' },
           ] }]}
           columns={[
             { header: '日時', cell: (r) => formatDateTime(r.timestamp), nowrap: true },
@@ -301,22 +303,22 @@ function OverviewPanel({ range }: { range: Range }) {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        <LineChart
+        <TrendLineChart
           title="日別のログイン回数"
           note="失敗が急に増えた日は、不正アクセスの試みの可能性があります"
           labels={dayLabels}
           series={[
-            { name: 'ログイン成功', color: SERIES_COLORS.blue,   values: data.daily.map((d) => d.login) },
-            { name: 'ログイン失敗', color: SERIES_COLORS.orange, values: data.daily.map((d) => d.failed) },
+            { name: 'ログイン成功', color: CHART_COLORS.blue,   values: data.daily.map((d) => d.login) },
+            { name: 'ログイン失敗', color: CHART_COLORS.orange, values: data.daily.map((d) => d.failed) },
           ]}
         />
-        <LineChart
+        <TrendLineChart
           title="日別の操作数"
           note="閲覧 = 画面を開く・一覧を見る／登録・更新・削除 = データを書き換える操作"
           labels={dayLabels}
           series={[
-            { name: '閲覧',             color: SERIES_COLORS.blue,   values: data.daily.map((d) => d.views) },
-            { name: '登録・更新・削除', color: SERIES_COLORS.orange, values: data.daily.map((d) => d.writes) },
+            { name: '閲覧',             color: CHART_COLORS.blue,   values: data.daily.map((d) => d.views) },
+            { name: '登録・更新・削除', color: CHART_COLORS.orange, values: data.daily.map((d) => d.writes) },
           ]}
         />
         <ColumnChart
@@ -327,9 +329,9 @@ function OverviewPanel({ range }: { range: Range }) {
           unit="回"
           tooltipLabel={(hour) => `${hour} 時台`}
         />
-        <RankedBars title="機能別の操作数（上位10件）" note="よく使われている機能" items={data.by_resource} unit="件" />
-        <RankedBars title="社員別の操作数（上位10人）" note="全員分は「社員別」タブで確認できます" items={data.by_user} unit="件" />
-        <RankedBars title="データ変更の内訳" note="詳細は「データ変更履歴」タブで確認できます" items={data.by_action} unit="件" />
+        <RankedBarChart title="機能別の操作数（上位10件）" note="よく使われている機能" items={data.by_resource} unit="件" />
+        <RankedBarChart title="社員別の操作数（上位10人）" note="全員分は「社員別」タブで確認できます" items={data.by_user} unit="件" />
+        <RankedBarChart title="データ変更の内訳" note="詳細は「データ変更履歴」タブで確認できます" items={data.by_action} unit="件" />
       </div>
     </div>
   )
@@ -548,6 +550,72 @@ function LogTable({ range, endpoint, name, columns, filters, userOptions, search
   )
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ロック中のアカウント（ログイン履歴タブの上部）
+// ─────────────────────────────────────────────────────────────────────────────
+
+interface LockedAccounts {
+  max_failures: number
+  lock_minutes: number
+  accounts: { email: string; locked_until: string; remaining_minutes: number }[]
+}
+
+/**
+ * ログインに連続で失敗してロックされているアカウントの一覧。
+ * ロックは時間が経てば自動で解けるが、本人から連絡があったときはここからすぐ解除できる。
+ */
+function LockedAccountsPanel() {
+  const qc = useQueryClient()
+  const { data } = useQuery<LockedAccounts>({
+    queryKey: ['system-logs', 'locked-accounts'],
+    queryFn: () => api.get(`${BASE}/locked-accounts/`).then((r) => r.data),
+    refetchInterval: 60_000,   // 残り時間が変わるので 1 分ごとに取り直す
+  })
+  // useMutation = データを書き換える操作（ここではロック解除）を扱う React Query の機能
+  const unlock = useMutation({
+    mutationFn: (email: string) => api.post(`${BASE}/locked-accounts/`, { email }),
+    // 解除したら、ロック一覧とログイン履歴の両方を取り直す
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['system-logs'] }),
+    onError: (e: any) => alert(e.response?.data?.error ?? 'ロックの解除に失敗しました'),
+  })
+
+  if (!data) return null
+  return (
+    <div className="bg-white rounded-xl border shadow-sm p-4 mb-4">
+      <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+        <LockKeyhole size={15} /> ロック中のアカウント
+        <span className="text-xs font-normal text-gray-500">
+          {data.max_failures}回連続でログインに失敗すると、{data.lock_minutes}分間ロックされます
+        </span>
+      </h2>
+      {data.accounts.length === 0 ? (
+        <p className="text-xs text-gray-400 mt-2">現在ロックされているアカウントはありません</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-gray-100">
+          {data.accounts.map((a) => (
+            <li key={a.email} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
+              <span>
+                <span className="font-medium text-gray-900">{a.email}</span>
+                <span className="ml-3 text-xs text-gray-500">
+                  あと約{a.remaining_minutes}分で自動解除（{formatDateTime(a.locked_until)}）
+                </span>
+              </span>
+              <button
+                type="button"
+                disabled={unlock.isPending}
+                onClick={() => { if (window.confirm(`${a.email} のロックを解除しますか？`)) unlock.mutate(a.email) }}
+                className="px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+              >
+                ロックを解除
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 // ── 表の中で使う小さな部品 ──
 
 function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
@@ -565,7 +633,7 @@ function SearchBox({ value, onChange, placeholder }: { value: string; onChange: 
 
 /** ログインの種別。色だけでなく文字でも区別できるようにする */
 function EventBadge({ event, label }: { event: string; label: string }) {
-  const cls = event === 'failed' ? 'bg-red-100 text-red-700'
+  const cls = event === 'failed' || event === 'locked' ? 'bg-red-100 text-red-700'
     : event === 'login' ? 'bg-green-100 text-green-700'
     : 'bg-gray-100 text-gray-600'
   return <span className={clsx('px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap', cls)}>{label}</span>

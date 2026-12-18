@@ -213,7 +213,8 @@ export default function WorksheetConfirm({ preview, employees, onCancel, onDone 
       onDone(res.data)
     } catch (e: any) {
       const data = e.response?.data
-      setError(data?.error ?? (data ? JSON.stringify(data) : '登録に失敗しました'))
+      // detail = 月締めでロック中の月が含まれるときなどにサーバーが返す日本語メッセージ
+      setError(data?.error ?? data?.detail ?? (data ? JSON.stringify(data) : '登録に失敗しました'))
     } finally {
       setSaving(false)
     }

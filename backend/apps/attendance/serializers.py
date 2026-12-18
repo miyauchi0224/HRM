@@ -14,6 +14,7 @@ from rest_framework import serializers
 from .models import (
     AttendanceRecord, AttendanceProjectRecord, AttendanceModRequest,
     Project, ProjectTask, ProjectManager,
+    MonthlyClosing, EmployeeHourlyRate,
 )
 from apps.employees.models import Employee
 from datetime import date
@@ -323,3 +324,66 @@ class AttendanceSummarySerializer(serializers.Serializer):
     total_work_minutes     = serializers.IntegerField()
     total_overtime_minutes = serializers.IntegerField()
     overtime_alert         = serializers.BooleanField()  # 36協定超過フラグ
+
+
+# ─── 月締め ───────────────────────────────────────────────────────────────
+
+class MonthlyClosingSerializer(serializers.ModelSerializer):
+    """勤怠月締め（申請・承認の状態）シリアライザー。読み取り専用で使う。"""
+    year_month      = serializers.CharField(read_only=True)
+    status_label    = serializers.CharField(source='get_status_display', read_only=True)
+    is_locked       = serializers.BooleanField(read_only=True)
+    employee_id     = serializers.UUIDField(source='employee.id', read_only=True)
+    employee_number = serializers.CharField(source='employee.employee_number', read_only=True)
+    employee_name   = serializers.CharField(source='employee.full_name', read_only=True)
+    department      = serializers.CharField(source='employee.department', read_only=True)
+    approver_name   = serializers.CharField(source='approver.full_name', read_only=True, default=None)
+
+    class Meta:
+        model  = MonthlyClosing
+        fields = [
+            'id', 'year', 'month', 'year_month', 'status', 'status_label', 'is_locked',
+            'employee_id', 'employee_number', 'employee_name', 'department',
+            'submitted_at', 'approver_name', 'approved_at', 'comment',
+        ]
+        read_only_fields = fields
+
+
+# ─── プロジェクト原価 ─────────────────────────────────────────────────────
+
+class EmployeeHourlyRateSerializer(serializers.ModelSerializer):
+    """社員の時間単価（適用開始日つき）シリアライザー"""
+    employee_number = serializers.CharField(source='employee.employee_number', read_only=True)
+    employee_name   = serializers.CharField(source='employee.full_name', read_only=True)
+
+    class Meta:
+        model  = EmployeeHourlyRate
+        fields = ['id', 'employee', 'employee_number', 'employee_name',
+                  'hourly_rate', 'valid_from', 'note', 'created_at']
+        read_only_fields = ['id', 'created_at']
+
+    def create(self, validated_data):
+        """
+        論理削除済みの同じ（社員・適用開始日）が残っていると一意制約エラーになるので、
+        その場合は新しく作らずに削除済みの行を復活させて上書きする。
+        """
+        deleted = EmployeeHourlyRate.all_objects.filter(
+            employee=validated_data['employee'], valid_from=validated_data['valid_from'],
+            is_deleted=True,
+        ).first()
+        if deleted is None:
+            return super().create(validated_data)
+        deleted.hourly_rate = validated_data['hourly_rate']
+        deleted.note        = validated_data.get('note', '')
+        deleted.is_deleted  = False
+        deleted.deleted_at  = None
+        deleted.deleted_by  = None
+        deleted.save()
+        return deleted
+
+
+class ProjectBudgetSerializer(serializers.ModelSerializer):
+    """プロジェクトの予算額・受注額だけを更新するためのシリアライザー（null = 未設定）"""
+    class Meta:
+        model  = Project
+        fields = ['budget_amount', 'contract_amount']

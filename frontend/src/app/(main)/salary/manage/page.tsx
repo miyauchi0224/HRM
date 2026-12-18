@@ -4,10 +4,39 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { useRouter } from 'next/navigation'
-import { Calculator, Download, Upload, Play, Users } from 'lucide-react'
+import { Calculator, Download, Upload, Play, Users, ClipboardCheck, AlertTriangle, CheckCircle2 } from 'lucide-react'
 
 interface Employee { id: string; employee_number: string; full_name: string; department: string }
 interface CalcResult { employee_number: string; employee_id: string; year: number; month: number; net_salary: number }
+
+// 勤怠の月締め状況（給与計算は「承認済」の社員だけが対象）
+type ClosingStatus = 'draft' | 'submitted' | 'approved' | 'rejected'
+interface ClosingRow {
+  closing_id: string | null
+  employee_id: string
+  employee_number: string
+  full_name: string
+  department: string
+  status: ClosingStatus
+  status_label: string
+}
+interface ClosingOverview {
+  year_month: string
+  total: number
+  approved_count: number
+  unapproved_count: number
+  employees: ClosingRow[]
+}
+// 未承認のため給与計算されなかった社員
+interface SkippedRow { employee_id: string; employee_number: string; full_name: string; status: ClosingStatus; status_label: string }
+
+// 締め状態ごとのバッジの色（色だけでなく状態名の文字も必ず表示する）
+const CLOSING_BADGE: Record<ClosingStatus, string> = {
+  draft:     'bg-gray-100 text-gray-700',
+  submitted: 'bg-blue-100 text-blue-700',
+  approved:  'bg-green-100 text-green-700',
+  rejected:  'bg-orange-100 text-orange-800',
+}
 
 export default function SalaryManagePage() {
   const user   = useAuthStore((s) => s.user)
@@ -27,6 +56,9 @@ export default function SalaryManagePage() {
   const [empId, setEmpId] = useState('')        // 空 = 全員
   const [running, setRunning]   = useState(false)
   const [calcResult, setCalcResult] = useState<CalcResult[] | null>(null)
+  const [skipped, setSkipped]       = useState<SkippedRow[]>([])     // 未承認で計算されなかった社員
+  const [calcError, setCalcError]   = useState('')
+  const [showAllClosing, setShowAllClosing] = useState(false)        // 承認済の社員も一覧に出すか
   const [uploading, setUploading]   = useState(false)
   const [uploadResult, setUploadResult] = useState<any>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -36,18 +68,50 @@ export default function SalaryManagePage() {
     queryFn: () => api.get('/api/v1/employees/').then((r) => r.data.results ?? r.data),
   })
 
+  // ===== 勤怠の締め状況（対象月が変わるたびに取り直す）=====
+  const yearMonth = `${year}-${String(month).padStart(2, '0')}`
+  const { data: closing } = useQuery<ClosingOverview>({
+    queryKey: ['closing-overview', yearMonth],
+    queryFn: () => api.get(`/api/v1/attendance/closings/overview/?year_month=${yearMonth}`).then((r) => r.data),
+  })
+  const unapproved   = (closing?.employees ?? []).filter((e) => e.status !== 'approved')
+  const closingRows  = showAllClosing ? (closing?.employees ?? []) : unapproved
+  // 承認取消ができるのは人事・システム管理者だけ
+  const canReopen    = ['hr', 'admin'].includes(user?.role ?? '')
+  // 対象社員を 1 人に絞っているとき、その人が承認済かどうか
+  const selectedRow  = empId ? closing?.employees.find((e) => e.employee_id === empId) : undefined
+
+  // 承認取消: 承認済 → 差戻し に戻して、本人が勤怠を修正・再申請できるようにする
+  const reopenClosing = async (row: ClosingRow) => {
+    if (!row.closing_id) return
+    const comment = prompt(`${row.full_name}さんの ${year}年${month}月の勤怠の承認を取り消します。\n本人に伝える理由を入力してください。`)
+    if (comment === null) return   // キャンセル
+    try {
+      await api.post(`/api/v1/attendance/closings/${row.closing_id}/reopen/`, { comment })
+      qc.invalidateQueries({ queryKey: ['closing-overview'] })
+    } catch (e: any) {
+      alert(e.response?.data?.error ?? '承認取消に失敗しました')
+    }
+  }
+
   // ===== 給与計算（自動算出）=====
+  // 勤怠の締めが「承認済」の社員だけ計算される。未承認の社員はサーバーが skipped で返してくる。
   const runCalc = async () => {
     setRunning(true)
     setCalcResult(null)
+    setSkipped([])
+    setCalcError('')
     try {
       const body: any = { year, month }
       if (empId) body.employee_id = empId
       const res = await api.post('/api/v1/salary/payslips/calculate/', body)
       setCalcResult(res.data.payslips ?? [])
+      setSkipped(res.data.skipped ?? [])
       qc.invalidateQueries({ queryKey: ['payslips'] })
     } catch (e: any) {
-      alert(e.response?.data?.error ?? '給与計算に失敗しました')
+      // 1 人も計算できなかった場合（全員が未承認など）は 400 エラーで理由と未承認者の一覧が返る
+      setCalcError(e.response?.data?.error ?? '給与計算に失敗しました')
+      setSkipped(e.response?.data?.skipped ?? [])
     } finally {
       setRunning(false)
     }
@@ -95,6 +159,7 @@ export default function SalaryManagePage() {
         </h2>
         <p className="text-xs text-gray-400 mb-4">
           勤怠記録・等級・手当マスタをもとに給与を自動計算します。既存の明細は上書きされます。
+          計算できるのは、対象月の勤怠の締めが「承認済」の社員だけです。
         </p>
 
         <div className="flex flex-wrap gap-4 items-end">
@@ -147,6 +212,114 @@ export default function SalaryManagePage() {
             {running ? '計算中...' : '給与計算を実行'}
           </button>
         </div>
+
+        {/* ===== 対象月の勤怠の締め状況 ===== */}
+        {closing && (
+          <div className="mt-5 border border-gray-200 rounded-lg p-4 bg-gray-50">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
+                <ClipboardCheck size={15} className="text-blue-600" />
+                {year}年{month}月の勤怠の締め状況
+              </h3>
+              <span className="text-sm text-green-800 flex items-center gap-1">
+                <CheckCircle2 size={14} /> 承認済 <strong>{closing.approved_count}</strong>人
+              </span>
+              <span className={`text-sm flex items-center gap-1 ${closing.unapproved_count > 0 ? 'text-orange-800' : 'text-gray-600'}`}>
+                {closing.unapproved_count > 0 && <AlertTriangle size={14} />}
+                未承認 <strong>{closing.unapproved_count}</strong>人
+              </span>
+              <span className="text-xs text-gray-500">（対象 {closing.total}人）</span>
+              <label className="ml-auto text-xs text-gray-600 flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" checked={showAllClosing} onChange={(e) => setShowAllClosing(e.target.checked)} />
+                承認済の社員も表示
+              </label>
+            </div>
+
+            {selectedRow && selectedRow.status !== 'approved' && (
+              <p className="mt-2 text-sm text-orange-900 flex items-center gap-1.5">
+                <AlertTriangle size={14} />
+                選択中の {selectedRow.full_name}さんは「{selectedRow.status_label}」のため、まだ給与計算できません。
+              </p>
+            )}
+
+            {closingRows.length > 0 ? (
+              <div className="mt-3 max-h-56 overflow-auto bg-white border border-gray-200 rounded-lg">
+                <table className="w-full text-xs">
+                  <thead className="bg-gray-50 sticky top-0">
+                    <tr className="text-gray-500">
+                      <th className="text-left px-3 py-2 font-medium">社員番号</th>
+                      <th className="text-left px-3 py-2 font-medium">氏名</th>
+                      <th className="text-left px-3 py-2 font-medium">部署</th>
+                      <th className="text-left px-3 py-2 font-medium">締め状態</th>
+                      {canReopen && <th className="px-3 py-2" />}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {closingRows.map((row) => (
+                      <tr key={row.employee_id}>
+                        <td className="px-3 py-1.5 text-gray-500">{row.employee_number}</td>
+                        <td className="px-3 py-1.5 text-gray-800">{row.full_name}</td>
+                        <td className="px-3 py-1.5 text-gray-600">{row.department}</td>
+                        <td className="px-3 py-1.5">
+                          <span className={`inline-block px-2 py-0.5 rounded-full font-medium ${CLOSING_BADGE[row.status]}`}>
+                            {row.status_label}
+                          </span>
+                        </td>
+                        {canReopen && (
+                          <td className="px-3 py-1.5 text-right">
+                            {row.status === 'approved' && (
+                              <button
+                                onClick={() => reopenClosing(row)}
+                                data-help="承認を取り消して差戻しの状態に戻します。本人が勤怠を修正して再申請できるようになります（人事・システム管理者のみ）。"
+                                className="text-orange-700 hover:underline"
+                              >
+                                承認取消
+                              </button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-gray-600">
+                {closing.total === 0 ? '対象の社員がいません。' : '全員が承認済です。給与計算を実行できます。'}
+              </p>
+            )}
+            {closing.unapproved_count > 0 && (
+              <p className="mt-2 text-xs text-gray-500">
+                未承認の社員は給与計算されません。本人に出退勤管理での「締め申請」を、上司に「締め承認」を依頼してください。
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* 計算できなかったとき（全員が未承認など） */}
+        {calcError && (
+          <p className="mt-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-start gap-2">
+            <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />
+            {calcError}
+          </p>
+        )}
+
+        {/* 未承認のため計算されなかった社員 */}
+        {skipped.length > 0 && (
+          <div className="mt-4 text-sm text-orange-900 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
+            <p className="font-medium flex items-center gap-1.5">
+              <AlertTriangle size={15} />
+              勤怠が未承認のため、{skipped.length}人は計算されませんでした
+            </p>
+            <ul className="mt-1 text-xs grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5">
+              {skipped.map((s) => (
+                <li key={s.employee_id}>
+                  [{s.employee_number}] {s.full_name} … {s.status_label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* 計算結果 */}
         {calcResult && (

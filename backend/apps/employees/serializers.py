@@ -1,5 +1,9 @@
 from rest_framework import serializers
-from .models import Employee, EmergencyContact, FamilyMember
+from django.utils import timezone
+from .models import (
+    Employee, EmergencyContact, FamilyMember,
+    PersonnelChange, RetirementProcedure, RetirementChecklistItem,
+)
 from apps.accounts.models import User
 
 
@@ -179,3 +183,131 @@ class CreateEmployeeSerializer(serializers.Serializer):
         if Employee.objects.filter(employee_number=value).exists():
             raise serializers.ValidationError('この社員番号は既に使用されています')
         return value
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ▌ 人事異動・退職手続き
+# ─────────────────────────────────────────────────────────────────────────────
+
+class PersonnelChangeSerializer(serializers.ModelSerializer):
+    """
+    人事異動の履歴。
+    登録時に送るのは「対象社員・種別・発令日・変更後の値（変える項目だけ）・備考」。
+    変更前の値（before_*）と状態はサーバー側で自動設定する。
+    """
+    employee_name     = serializers.CharField(source='employee.full_name', read_only=True)
+    change_type_label = serializers.CharField(source='get_change_type_display', read_only=True)
+    status_label      = serializers.CharField(source='get_status_display', read_only=True)
+    created_by_name   = serializers.SerializerMethodField()
+
+    class Meta:
+        model  = PersonnelChange
+        fields = [
+            'id', 'employee', 'employee_name', 'change_type', 'change_type_label', 'effective_date',
+            'before_department', 'before_position', 'before_grade', 'before_employment_type',
+            'after_department', 'after_position', 'after_grade', 'after_employment_type',
+            'status', 'status_label', 'applied_at', 'note', 'created_by_name', 'created_at',
+        ]
+        read_only_fields = [
+            'id', 'before_department', 'before_position', 'before_grade', 'before_employment_type',
+            'status', 'applied_at', 'created_at',
+        ]
+
+    def get_created_by_name(self, obj):
+        employee = getattr(obj.created_by, 'employee', None) if obj.created_by else None
+        return employee.full_name if employee else None
+
+    def validate_after_grade(self, value):
+        if value is not None and value < 1:
+            raise serializers.ValidationError('等級は 1 以上で入力してください')
+        return value
+
+    def validate(self, data):
+        if data.get('change_type') == PersonnelChange.ChangeType.RETIREMENT:
+            raise serializers.ValidationError(
+                {'change_type': '退職は「退職手続き」から登録してください'})
+        employee = data.get('employee')
+        if employee is not None and employee.retire_date is not None:
+            raise serializers.ValidationError({'employee': '退職済みの社員には登録できません'})
+
+        # 変更後の値が 1 つも無い（または今と同じ）登録は意味が無いので弾く
+        changed = False
+        for field in ('department', 'position', 'grade', 'employment_type'):
+            after = data.get(f'after_{field}')
+            if after not in (None, '') and (employee is None or getattr(employee, field) != after):
+                changed = True
+        if not changed:
+            raise serializers.ValidationError(
+                '変更後の部署・役職・等級・雇用形態のうち、現在と異なる値を 1 つ以上入力してください')
+        return data
+
+
+class RetirementChecklistItemSerializer(serializers.ModelSerializer):
+    done_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model  = RetirementChecklistItem
+        fields = ['id', 'title', 'is_default', 'is_done', 'done_at', 'done_by_name', 'sort_order']
+        read_only_fields = ['id', 'is_default', 'done_at', 'sort_order']
+
+    def get_done_by_name(self, obj):
+        employee = getattr(obj.done_by, 'employee', None) if obj.done_by else None
+        return employee.full_name if employee else None
+
+
+class RetirementProcedureSerializer(serializers.ModelSerializer):
+    """退職手続き（手動チェック項目 + 自動で洗い出した項目 + 進み具合を含む）"""
+    employee_name = serializers.CharField(source='employee.full_name', read_only=True)
+    status_label  = serializers.CharField(source='get_status_display', read_only=True)
+    items         = RetirementChecklistItemSerializer(many=True, read_only=True)
+    auto_checks   = serializers.SerializerMethodField()
+    progress      = serializers.SerializerMethodField()
+    account_active = serializers.BooleanField(source='employee.user.is_active', read_only=True)
+    # 退職日を過ぎていて「退職処理」を実行できる状態か
+    can_finalize  = serializers.SerializerMethodField()
+
+    class Meta:
+        model  = RetirementProcedure
+        fields = [
+            'id', 'employee', 'employee_name', 'retire_date', 'reason', 'status', 'status_label',
+            'account_active', 'account_disabled_at', 'can_finalize',
+            'items', 'auto_checks', 'progress', 'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'status', 'account_disabled_at', 'created_at', 'updated_at']
+
+    def get_auto_checks(self, obj):
+        from .services import build_retirement_auto_checks
+        # 同じレスポンスの中で progress からも使うので、1 回だけ集計して使い回す
+        if not hasattr(obj, '_auto_checks'):
+            obj._auto_checks = build_retirement_auto_checks(obj.employee)
+        return obj._auto_checks
+
+    def get_progress(self, obj):
+        items = list(obj.items.all())
+        auto = self.get_auto_checks(obj)
+        return {
+            'done':  sum(1 for i in items if i.is_done),
+            'total': len(items),
+            # 自動チェックのうち、まだ片付いていない種類の数
+            'auto_pending': sum(1 for c in auto if not c['ok']),
+        }
+
+    def get_can_finalize(self, obj):
+        return (obj.status == RetirementProcedure.Status.IN_PROGRESS
+                and obj.retire_date < timezone.localdate())
+
+    def validate(self, data):
+        employee = data.get('employee') or getattr(self.instance, 'employee', None)
+        if self.instance is None:
+            if employee.retire_date is not None:
+                raise serializers.ValidationError({'employee': 'この社員は既に退職済みです'})
+            active = RetirementProcedure.objects.filter(
+                employee=employee,
+                status__in=[RetirementProcedure.Status.IN_PROGRESS, RetirementProcedure.Status.RETIRED],
+            )
+            if active.exists():
+                raise serializers.ValidationError({'employee': 'この社員の退職手続きは既に開始されています'})
+        retire_date = data.get('retire_date')
+        if retire_date and employee.hire_date and retire_date < employee.hire_date:
+            raise serializers.ValidationError({'retire_date': '退職日が入社日より前になっています'})
+        return data

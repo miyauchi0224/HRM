@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
+from apps.common import lockout
 from apps.common.models import LoginLog
 from .models import User
 from .serializers import LoginSerializer, ChangePasswordSerializer, UserSerializer
@@ -18,14 +19,43 @@ class LoginView(TokenObtainPairView):
         email = str(request.data.get('email', ''))[:254]
         # 失敗時にも「どのアカウントが狙われたか」を残せるよう、先にユーザーを探しておく
         user = User.objects.filter(email__iexact=email).first() if email else None
+
+        # 連続失敗でロック中なら、パスワードを確かめる前に断る（正しいパスワードでも入れない）
+        until = lockout.locked_until(email)
+        if until:
+            LoginLog.record(event=LoginLog.Event.LOCKED, request=request, user=user, email=email)
+            return self._locked_response(until)
+
         try:
             response = super().post(request, *args, **kwargs)
         except Exception:
             # パスワード間違い・無効アカウントなど → 失敗として記録し、エラーはそのまま返す
             LoginLog.record(event=LoginLog.Event.FAILED, request=request, user=user, email=email)
+            # 今回の失敗で規定回数に達したら、その場でロックを知らせる
+            until = lockout.locked_until(email)
+            if until:
+                return self._locked_response(until)
             raise
         LoginLog.record(event=LoginLog.Event.LOGIN, request=request, user=user, email=email)
         return response
+
+    @staticmethod
+    def _locked_response(until):
+        """
+        ロック中であることを伝える応答。
+
+        ステータスは 429（Too Many Requests = 短時間に試しすぎ）。
+        401 にするとフロントの共通処理がログイン画面を再読み込みしてしまい、メッセージを表示できない。
+        """
+        minutes = lockout.remaining_minutes(until)
+        return Response(
+            {
+                'code': 'account_locked',
+                'detail': f'ログインに連続して失敗したため、一時的にロックされています。約{minutes}分後にもう一度お試しください。',
+                'locked_until': until,
+            },
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
 
 
 @api_view(['POST'])

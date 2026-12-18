@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { FileText, Plus, CheckCircle, XCircle, Clock, ChevronRight, Paperclip, Download, X, File } from 'lucide-react'
+import DelegationPanel from './components/DelegationPanel'
+import PendingForMePanel, { PendingForMeItem } from './components/PendingForMePanel'
 
 interface ApprovalStep {
   id: string
@@ -15,6 +17,9 @@ interface ApprovalStep {
   decision: string
   comment: string
   decided_at: string | null
+  // 代理承認の記録: 実際に処理した人の名前と、代理だったかどうか
+  decided_by_name?: string | null
+  is_proxy?: boolean
 }
 
 interface FileAttachment {
@@ -57,6 +62,16 @@ const CATEGORY_LABELS: Record<string, string> = {
   purchase: '購買申請', travel: '出張申請', contract: '契約申請',
   budget: '予算申請', hr: '人事申請', other: 'その他',
 }
+// 「自分の承認待ち」API（pending-for-me）が返す 1 件。通常の申請 + my_step（誰の番として処理するか）
+type PendingForMe = ApprovalRequest & PendingForMeItem
+
+/** 代理で処理されたステップに付ける表示（例:「（佐藤 花子が代理承認）」） */
+function proxyLabel(step: ApprovalStep): string {
+  if (!step.is_proxy || !step.decided_by_name) return ''
+  const verb = step.decision === 'rejected' ? '却下' : '承認'
+  return `（${step.decided_by_name}が代理${verb}）`
+}
+
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   draft: { label: '下書き', color: 'bg-gray-100 text-gray-600' },
   pending: { label: '審査中', color: 'bg-yellow-100 text-yellow-700' },
@@ -91,6 +106,12 @@ export default function ApprovalPage() {
     queryFn: () => api.get('/api/v1/approval/requests/').then((r) => r.data.results ?? r.data),
   })
 
+  // いま自分の承認番になっている申請（代理している承認者の分も含む）
+  const { data: pendingForMe = [] } = useQuery<PendingForMe[]>({
+    queryKey: ['approval-pending-for-me'],
+    queryFn: () => api.get('/api/v1/approval/requests/pending-for-me/').then((r) => r.data),
+  })
+
   const buildStepsMut = useMutation({
     mutationFn: () => api.post('/api/v1/approval/requests/build-default-steps/'),
     onSuccess: (res) => setDefaultSteps(res.data.steps ?? []),
@@ -122,7 +143,11 @@ export default function ApprovalPage() {
   const decideMut = useMutation({
     mutationFn: ({ id, decision, comment }: any) =>
       api.patch(`/api/v1/approval/requests/${id}/decide/`, { decision, comment }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['approval-requests'] }); setSelected(null) },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['approval-requests'] })
+      qc.invalidateQueries({ queryKey: ['approval-pending-for-me'] })
+      setSelected(null)
+    },
     onError: (err: any) => {
       const msg = err?.response?.data?.error ?? err?.response?.data?.detail ?? '処理に失敗しました'
       alert(msg)
@@ -208,6 +233,12 @@ export default function ApprovalPage() {
         ))}
       </div>
 
+      {/* あなたの承認待ち（代理分には「（○○の代理）」と表示） */}
+      <PendingForMePanel items={pendingForMe} onSelect={(item) => setSelected(item)} />
+
+      {/* 代理承認の設定（自分の委任一覧・追加・解除） */}
+      <DelegationPanel />
+
       {/* 申請一覧 */}
       <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
         {isLoading ? (
@@ -252,6 +283,7 @@ export default function ApprovalPage() {
                                     <Icon size={11} className={dcfg.color} />
                                     <span>{STEP_ROLE_ICON[step.step_role]}</span>
                                     <span className="font-medium">{step.approver_name}</span>
+                                    {step.is_proxy && <span>{proxyLabel(step)}</span>}
                                   </div>
                                 </div>
                               )
@@ -482,6 +514,7 @@ export default function ApprovalPage() {
         <DecideModal
           req={selected}
           onClose={() => setSelected(null)}
+          proxyFor={pendingForMe.find((p) => p.id === selected.id && p.my_step.is_proxy)?.my_step.approver_name}
           onDecide={(decision, comment) => decideMut.mutate({ id: selected.id, decision, comment })}
           isPending={decideMut.isPending}
         />
@@ -490,8 +523,9 @@ export default function ApprovalPage() {
   )
 }
 
-function DecideModal({ req, onClose, onDecide, isPending }: {
+function DecideModal({ req, onClose, onDecide, isPending, proxyFor }: {
   req: ApprovalRequest
+  proxyFor?: string  // 代理として処理する場合の、本来の承認者（委任元）の氏名
   onClose: () => void
   onDecide: (decision: string, comment: string) => void
   isPending?: boolean
@@ -532,7 +566,7 @@ function DecideModal({ req, onClose, onDecide, isPending }: {
                     'bg-gray-50 border-gray-200 text-gray-400'
                   }`}>
                     <Icon size={11} className={dcfg.color} />
-                    <span>{STEP_ROLE_ICON[step.step_role]}: {step.approver_name}</span>
+                    <span>{STEP_ROLE_ICON[step.step_role]}: {step.approver_name}{proxyLabel(step)}</span>
                   </div>
                 </div>
               )
@@ -540,9 +574,14 @@ function DecideModal({ req, onClose, onDecide, isPending }: {
           </div>
         </div>
 
-        {currentStep && (
+        {currentStep && !proxyFor && (
           <p className="text-xs text-yellow-700 bg-yellow-50 rounded px-3 py-2 mb-4">
             あなたの承認番が来ています（{STEP_ROLE_ICON[currentStep.step_role]}）
+          </p>
+        )}
+        {proxyFor && (
+          <p className="text-xs text-purple-700 bg-purple-50 border border-purple-200 rounded px-3 py-2 mb-4">
+            {proxyFor}さんの代理として処理します。結果は「（{proxyFor}の代理）」として履歴に残り、{proxyFor}さんにも通知されます。
           </p>
         )}
 

@@ -18,7 +18,8 @@ from .serializers import (
     EmployeeAllowanceSerializer, PayslipSerializer
 )
 from apps.employees.models import Employee
-from apps.attendance.models import AttendanceRecord
+from apps.attendance.models import AttendanceRecord, MonthlyClosing
+from apps.attendance.closing import closing_overview, closing_target_employees
 
 
 # ── 社会保険・税率定数（概算） ─────────────────────────────────────────────
@@ -224,23 +225,59 @@ class PayslipViewSet(viewsets.ReadOnlyModelViewSet):
         POST /api/v1/salary/payslips/calculate/
         Body: { "year": 2026, "month": 4, "employee_id": "uuid"（省略で全員） }
         指定月の給与を計算して Payslip を生成（または更新）
+
+        勤怠の月締めが「承認済」の社員だけを計算する（未確定の勤怠で給与を出さないため）。
+        未承認の社員は計算せず、skipped に氏名と締め状態を入れて返す。
+        1 人も計算できなかった場合は 400 エラーにする。
+        対象月は暦の月（1 日〜末日）で、勤怠の月締めの年月と同じ。
         """
         year  = request.data.get('year')
         month = request.data.get('month')
         if not year or not month:
             return Response({'error': 'year と month は必須です'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            year, month = int(year), int(month)
+            if not 1 <= month <= 12:
+                raise ValueError
+        except (TypeError, ValueError):
+            return Response({'error': 'year と month は数値で指定してください'},
+                            status=status.HTTP_400_BAD_REQUEST)
 
-        emp_id    = request.data.get('employee_id')
-        employees = Employee.objects.all()
+        emp_id = request.data.get('employee_id')
         if emp_id:
-            employees = employees.filter(id=emp_id)
+            # 1 人だけ指定されたとき
+            employees = list(Employee.objects.filter(id=emp_id))
+            if not employees:
+                return Response({'error': '社員が見つかりません'}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            # 全員のとき: 顧客・退職済みなど、月締めの対象外の社員は除く
+            employees = closing_target_employees(year, month)
 
         results = []
-        for emp in employees:
-            payslip = _calculate_payslip(emp, int(year), int(month))
+        skipped = []
+        for row in closing_overview(year, month, employees):
+            emp = row['employee']
+            if row['status'] != MonthlyClosing.Status.APPROVED:
+                skipped.append({
+                    'employee_id':     str(emp.id),
+                    'employee_number': emp.employee_number,
+                    'full_name':       emp.full_name,
+                    'department':      emp.department,
+                    'status':          row['status'],
+                    'status_label':    row['status_label'],
+                })
+                continue
+            payslip = _calculate_payslip(emp, year, month)
             results.append(PayslipSerializer(payslip).data)
 
-        return Response({'calculated': len(results), 'payslips': results})
+        body = {'calculated': len(results), 'payslips': results, 'skipped': skipped}
+        if skipped and not results:
+            body['error'] = (
+                f'{year}年{month}月の勤怠が承認済になっていないため、給与計算できませんでした'
+                f'（未承認 {len(skipped)}人）。出退勤管理で締め申請と承認を済ませてください。'
+            )
+            return Response(body, status=status.HTTP_400_BAD_REQUEST)
+        return Response(body)
 
     @action(detail=True, methods=['patch'], url_path='update', permission_classes=[IsHR])
     def update_payslip(self, request, pk=None):
@@ -690,9 +727,12 @@ def _calculate_payslip(employee: Employee, year: int, month: int) -> Payslip:
     # ── 社会保険（概算） ──
     # 40歳以上は介護保険料あり
     from datetime import date as date_cls
-    age = year - employee.birth_date.year - (
-        (month, 1) < (employee.birth_date.month, employee.birth_date.day)
-    )
+    # 生年月日が未登録の社員は年齢を判定できないので、介護保険料なし（0 歳扱い）で計算する
+    age = 0
+    if employee.birth_date:
+        age = year - employee.birth_date.year - (
+            (month, 1) < (employee.birth_date.month, employee.birth_date.day)
+        )
     nursing_insurance    = int(Decimal(str(gross_salary)) * NURSING_INSURANCE_RATE) if age >= 40 else 0
     health_insurance     = int(Decimal(str(gross_salary)) * HEALTH_INSURANCE_RATE)
     pension              = int(Decimal(str(gross_salary)) * PENSION_RATE)
