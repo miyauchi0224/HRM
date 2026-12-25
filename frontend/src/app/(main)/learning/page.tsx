@@ -1,7 +1,7 @@
 'use client'
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import {
   BookOpen, Plus, Play, CheckCircle, Clock, Paperclip, X,
@@ -65,7 +65,7 @@ export default function LearningPage() {
 
   const { data: courses = [], isLoading } = useQuery<LearningCourse[]>({
     queryKey: ['learning-courses'],
-    queryFn: () => api.get('/api/v1/learning/courses/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/learning/courses/'),
   })
 
   const enrollMut = useMutation({
@@ -575,7 +575,7 @@ function AddQuestionForm({ quizId, onAdded, onCancel }: { quizId: string; onAdde
       // 単一選択: 他をオフにする
       updated.forEach((c, j) => { c.is_correct = j === i ? (val as boolean) : false })
     } else {
-      updated[i] = { ...updated[i], [field]: val }
+      updated[i] = { ...updated[i], choice_text: val as string }
     }
     setChoices(updated)
   }

@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { UserPlus, Briefcase, ChevronDown, ChevronUp, Plus, CalendarDays, MapPin, DollarSign } from 'lucide-react'
 import { SuggestInput } from '@/components/form/SuggestInput'
@@ -146,8 +146,7 @@ function CandidateRow({
   const { data: interviews = [] } = useQuery<Interview[]>({
     queryKey: ['interviews', candidate.id],
     queryFn: () =>
-      api.get(`/api/v1/recruitment/interviews/?candidate=${candidate.id}`)
-        .then((r) => r.data.results ?? r.data),
+      getAll(`/api/v1/recruitment/interviews/?candidate=${candidate.id}`),
   })
 
   const cfg = CANDIDATE_STATUS[candidate.status] ?? { label: candidate.status, color: 'bg-gray-100 text-gray-600' }
@@ -219,14 +218,14 @@ export default function RecruitmentPage() {
 
   const { data: jobs = [], isLoading } = useQuery<JobPosting[]>({
     queryKey: ['jobs'],
-    queryFn: () => api.get('/api/v1/recruitment/jobs/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/recruitment/jobs/'),
   })
 
   const { data: candidates = [] } = useQuery<Candidate[]>({
     queryKey: ['candidates', selectedJob?.id],
     queryFn: () =>
       selectedJob
-        ? api.get(`/api/v1/recruitment/candidates/?job=${selectedJob.id}`).then((r) => r.data.results ?? r.data)
+        ? getAll(`/api/v1/recruitment/candidates/?job=${selectedJob.id}`)
         : Promise.resolve([]),
     enabled: !!selectedJob,
   })

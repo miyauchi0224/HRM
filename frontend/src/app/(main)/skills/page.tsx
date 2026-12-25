@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { Award, Plus, AlertTriangle, Upload, Download, X, Image as ImageIcon } from 'lucide-react'
 import { SuggestInput, SuggestionItem } from '@/components/form/SuggestInput'
 import { SKILL_PRESETS, SkillPreset, DEFAULT_SKILL_LEVELS, findSkillPreset } from '@/lib/skillCatalog'
@@ -46,7 +46,7 @@ export default function SkillsPage() {
 
   const { data: skills = [], isLoading } = useQuery<Skill[]>({
     queryKey: ['skills'],
-    queryFn: () => api.get('/api/v1/skills/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/skills/'),
   })
 
   const deleteMut = useMutation({

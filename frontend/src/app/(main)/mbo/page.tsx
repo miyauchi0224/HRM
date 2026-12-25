@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Target, Plus, ChevronDown, ChevronRight, Send, Star, CheckCircle, Pencil, Sparkles } from 'lucide-react'
 import { localMonth } from '@/lib/date'
@@ -62,7 +62,7 @@ export default function MboPage() {
   const { data: goals = [], isLoading } = useQuery<MBOGoal[]>({
     queryKey: ['mbo-goals', year, period],
     queryFn: () =>
-      api.get(`/api/v1/mbo/goals/?year=${year}&period=${period}`).then((r) => r.data.results ?? r.data),
+      getAll(`/api/v1/mbo/goals/?year=${year}&period=${period}`),
   })
 
   const totalWeight = goals.reduce((sum, g) => sum + g.weight, 0)

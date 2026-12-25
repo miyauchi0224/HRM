@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { ChevronDown, Check, AlertCircle } from 'lucide-react'
 
 interface ChecklistItem {
@@ -45,7 +45,7 @@ export default function ComplianceChecklist() {
   // チェックリストセクション一覧取得
   const { data: sections = [] } = useQuery<ChecklistSection[]>({
     queryKey: ['compliance-checklists'],
-    queryFn: () => api.get('/api/v1/compliance/checklists/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/compliance/checklists/'),
   })
 
   // 項目完了状況を更新

@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Plus, Trash2, UserCheck } from 'lucide-react'
 import { useEmployeeOptions } from '@/lib/employees'
@@ -33,7 +33,7 @@ export default function DelegationPage() {
 
   const { data: rows = [], isLoading } = useQuery<Delegation[]>({
     queryKey: ['approval-delegations'],
-    queryFn: () => api.get('/api/v1/approval/delegations/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/approval/delegations/'),
   })
 
   const remove = useMutation({

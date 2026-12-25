@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { CheckSquare, Plus, X, Calendar, Pencil, BookOpen, GripVertical, Send, Sparkles, Loader2 } from 'lucide-react'
 import { localDate } from '@/lib/date'
 
@@ -48,11 +48,11 @@ export default function TodoPage() {
 
   const { data: todos = [], isLoading } = useQuery<TodoItem[]>({
     queryKey: ['todos'],
-    queryFn: () => api.get('/api/v1/todo/items/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/todo/items/'),
   })
   const { data: projects = [] } = useQuery<Project[]>({
     queryKey: ['projects'],
-    queryFn: () => api.get('/api/v1/attendance/projects/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/attendance/projects/'),
   })
 
   const moveMutation = useMutation({
@@ -427,7 +427,7 @@ function DailyReportSection() {
 
   const { data: reports = [] } = useQuery<DailyReport[]>({
     queryKey: ['daily-reports'],
-    queryFn: () => api.get('/api/v1/todo/daily-reports/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/todo/daily-reports/'),
   })
 
   // 選択中の日付のレポート

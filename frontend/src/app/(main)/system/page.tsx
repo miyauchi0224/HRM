@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Cog, Play, Plus, Send, Trash2 } from 'lucide-react'
 
@@ -54,7 +54,7 @@ function WebhookEndpoints({ isAdmin }: { isAdmin: boolean }) {
   const [showNew, setShowNew] = useState(false)
   const { data: endpoints = [] } = useQuery<Endpoint[]>({
     queryKey: ['webhook-endpoints'],
-    queryFn: () => api.get('/api/v1/notifications/webhooks/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/notifications/webhooks/'),
   })
   const { data: types = [] } = useQuery<NotificationType[]>({
     queryKey: ['notification-types'],

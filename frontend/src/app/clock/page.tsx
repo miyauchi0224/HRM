@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, LogIn, LogOut, MapPin, MapPinOff } from 'lucide-react'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { fetchCurrentUser } from '@/lib/auth'
 import { getPunchLocation } from '@/lib/geo'
 
@@ -41,8 +41,7 @@ export default function ClockPage() {
   const { data: record, isLoading } = useQuery<TodayRecord | null>({
     queryKey: ['attendance-today', today],
     queryFn: async () => {
-      const r = await api.get(`/api/v1/attendance/?year_month=${today.slice(0, 7)}`)
-      const rows: TodayRecord[] = r.data.results ?? r.data
+      const rows: TodayRecord[] = await getAll(`/api/v1/attendance/?year_month=${today.slice(0, 7)}`)
       return rows.find((x) => x.date === today) ?? null
     },
   })

@@ -108,3 +108,25 @@ api.interceptors.response.use(
 )
 
 export default api
+
+/**
+ * 一覧 API を最後のページまで取得して配列で返す。
+ * サーバーは 1 ページ 20 件で返すため、1 ページ目だけ読むと 21 件目以降が画面に出ない
+ * （例: 休暇申請が 37 件あっても 20 件しか表示されない）。100 件ずつ、次のページがなくなるまで読む。
+ * ページ分けしない API（配列をそのまま返す）にも使える。
+ */
+export async function getAll<T = any>(url: string, maxPages = 50): Promise<T[]> {
+  const [path, query = ''] = url.split('?')
+  const params = new URLSearchParams(query)
+  if (!params.has('page_size')) params.set('page_size', '100')
+  const out: T[] = []
+  for (let page = 1; page <= maxPages; page++) {
+    params.set('page', String(page))
+    const { data } = await api.get(`${path}?${params.toString()}`)
+    // ページ分けしない API は応答をそのまま返す（これまでの r.data.results ?? r.data と同じ）
+    if (!data || !Array.isArray(data.results)) return page === 1 ? data : out
+    out.push(...data.results)
+    if (!data.next) break
+  }
+  return out
+}

@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Star, Plus, Send } from 'lucide-react'
 
@@ -29,17 +29,17 @@ export default function EvaluationPage() {
 
   const { data: periods = [] } = useQuery<EvalPeriod[]>({
     queryKey: ['eval-periods'],
-    queryFn: () => api.get('/api/v1/evaluation/periods/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/evaluation/periods/'),
   })
 
   const { data: questions = [] } = useQuery<EvalQuestion[]>({
     queryKey: ['eval-questions'],
-    queryFn: () => api.get('/api/v1/evaluation/questions/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/evaluation/questions/'),
   })
 
   const { data: evaluations = [], isLoading } = useQuery<Evaluation[]>({
     queryKey: ['evaluations'],
-    queryFn: () => api.get('/api/v1/evaluation/evaluations/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/evaluation/evaluations/'),
   })
 
   const submitMut = useMutation({

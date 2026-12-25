@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Receipt, Plus, X, Upload, Download, Paperclip, Image as ImageIcon, File, History } from 'lucide-react'
 import { SuggestionChips } from '@/components/form/SuggestInput'
@@ -67,7 +67,7 @@ export default function ExpensePage() {
 
   const { data: rawRequests = [], isLoading } = useQuery<ExpenseRequest[]>({
     queryKey: ['expense-requests'],
-    queryFn: () => api.get('/api/v1/expense/requests/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/expense/requests/'),
   })
   // 新しい日付が上に来るように並べる（同じ日なら申請が新しい順）
   const requests = [...rawRequests].sort((a, b) =>
@@ -361,14 +361,14 @@ function NewExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
 
   const { data: items = [] } = useQuery<AccountItem[]>({
     queryKey: ['account-items'],
-    queryFn: () => api.get('/api/v1/expense/account-items/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/expense/account-items/'),
   })
 
   // 入力補完: 自分の過去の申請（一覧画面で取得済みのものを使う）
   const me = useAuthStore((s) => s.user)
   const { data: requests = [] } = useQuery<ExpenseRequest[]>({
     queryKey: ['expense-requests'],
-    queryFn: () => api.get('/api/v1/expense/requests/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/expense/requests/'),
   })
   const mine = requests
     .filter((r) => r.applicant_name === me?.full_name && r.status !== 'cancelled')

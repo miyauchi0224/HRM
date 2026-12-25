@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { getPunchLocation } from '@/lib/geo'
 import { useAuthStore } from '@/lib/store'
 import {
@@ -36,7 +36,7 @@ export default function DashboardPage() {
 
   const { data: todayRecords = [] } = useQuery<any[]>({
     queryKey: ['attendance', today],
-    queryFn: () => api.get(`/api/v1/attendance/?year_month=${today.slice(0, 7)}`).then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll(`/api/v1/attendance/?year_month=${today.slice(0, 7)}`),
     enabled: !!today,
   })
 
@@ -82,7 +82,7 @@ export default function DashboardPage() {
 
   const { data: todos = [] } = useQuery<any[]>({
     queryKey: ['todos'],
-    queryFn: () => api.get('/api/v1/todo/items/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/todo/items/'),
   })
 
   const { data: recentArticles = [] } = useQuery<any[]>({
@@ -93,14 +93,14 @@ export default function DashboardPage() {
   // 有給の残日数（いちばん新しい年度の残高）
   const { data: balances = [] } = useQuery<any[]>({
     queryKey: ['leave-balances'],
-    queryFn: () => api.get('/api/v1/leave/balances/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/leave/balances/'),
     enabled: !isCustomer,
   })
   const latestBalance = [...balances].sort((a, b) => b.fiscal_year - a.fiscal_year)[0]
 
   const { data: myTasks = [] } = useQuery<any[]>({
     queryKey: ['my-project-tasks'],
-    queryFn: () => api.get('/api/v1/attendance/project-tasks/?status=todo,in_progress,review').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/attendance/project-tasks/?status=todo,in_progress,review'),
     enabled: !isCustomer,
   })
 

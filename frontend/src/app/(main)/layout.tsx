@@ -6,7 +6,7 @@ import { Clock, Menu } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import Sidebar from '@/components/layout/Sidebar'
 import { useAuthStore } from '@/lib/store'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import InitialPasswordChangeModal from '@/components/InitialPasswordChangeModal'
 import { localMonth } from '@/lib/date'
 
@@ -53,12 +53,12 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           const ym = localMonth()
           queryClient.prefetchQuery({
             queryKey: ['attendance', ym],
-            queryFn:  () => api.get(`/api/v1/attendance/?year_month=${ym}`).then((r) => r.data.results ?? r.data),
+            queryFn:  () => getAll(`/api/v1/attendance/?year_month=${ym}`),
             staleTime: 5 * 60 * 1000,
           })
           queryClient.prefetchQuery({
             queryKey: ['projects'],
-            queryFn:  () => api.get('/api/v1/attendance/projects/').then((r) => r.data.results ?? r.data),
+            queryFn:  () => getAll('/api/v1/attendance/projects/'),
             staleTime: 5 * 60 * 1000,
           })
         }

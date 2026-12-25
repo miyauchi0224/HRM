@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { AlertTriangle, CalendarCheck, CalendarOff, CheckCircle2, Plus, X } from 'lucide-react'
 import { SuggestionChips, useInputHistory } from '@/components/form/SuggestInput'
 import { localDate } from '@/lib/date'
@@ -92,13 +92,13 @@ export default function LeavePage() {
   // 有給残日数
   const { data: balances = [] } = useQuery<LeaveBalance[]>({
     queryKey: ['leave-balances'],
-    queryFn: () => api.get('/api/v1/leave/balances/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/leave/balances/'),
   })
 
   // 申請一覧
   const { data: rawRequests = [], isLoading } = useQuery<LeaveRequest[]>({
     queryKey: ['leave-requests'],
-    queryFn: () => api.get('/api/v1/leave/requests/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/leave/requests/'),
   })
   // 休暇の日付が新しい順に並べる
   const requests = [...rawRequests].sort((a, b) => b.start_date.localeCompare(a.start_date))
@@ -110,7 +110,7 @@ export default function LeavePage() {
   })
   const { data: grants = [] } = useQuery<LeaveGrant[]>({
     queryKey: ['leave-grants'],
-    queryFn: () => api.get('/api/v1/leave/grants/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/leave/grants/'),
   })
 
   const cancelMutation = useMutation({

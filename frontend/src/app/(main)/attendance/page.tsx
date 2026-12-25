@@ -3,7 +3,7 @@ import { toast } from '@/lib/toast'
 import { useState, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { getPunchLocation } from '@/lib/geo'
 import { useAuthStore } from '@/lib/store'
 import { EmployeePicker, EmployeeMultiPicker } from '@/components/form/EmployeePicker'
@@ -62,6 +62,8 @@ interface EditData {
   note:              string
   project_records:   ProjectEntry[]
 }
+/** 消すときは null を送る時刻の項目 */
+type TimeKey = 'stamped_clock_in' | 'clock_in' | 'stamped_clock_out' | 'clock_out'
 
 export default function AttendancePage() {
   const qc = useQueryClient()
@@ -86,7 +88,7 @@ export default function AttendancePage() {
 
   const { data: records = [] } = useQuery<any[]>({
     queryKey: ['attendance', yearMonth],
-    queryFn: () => api.get(`/api/v1/attendance/?year_month=${yearMonth}`).then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll(`/api/v1/attendance/?year_month=${yearMonth}`),
   })
   // 月の集計（出勤・退勤の両方がある日だけ数える。サーバー側の集計と同じ考え方）
   const monthStats = records.reduce(
@@ -101,7 +103,7 @@ export default function AttendancePage() {
 
   const { data: projects = [] } = useQuery<any[]>({
     queryKey: ['projects'],
-    queryFn: () => api.get('/api/v1/attendance/projects/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/attendance/projects/'),
   })
 
   // 祝日データを月ごとに取得
@@ -135,7 +137,7 @@ export default function AttendancePage() {
   })
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<EditData> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Omit<Partial<EditData>, TimeKey> & Partial<Record<TimeKey, string | null>> }) =>
       api.patch(`/api/v1/attendance/${id}/`, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['attendance'] })
@@ -944,7 +946,7 @@ function ProjectsPanel() {
 
   const { data: projects = [], isLoading } = useQuery<Project[]>({
     queryKey: ['projects'],
-    queryFn: () => api.get('/api/v1/attendance/projects/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/attendance/projects/'),
   })
 
 
@@ -964,7 +966,12 @@ function ProjectsPanel() {
 
   const startEdit = (p: Project) => {
     setEditId(p.id)
-    setEditData({ code: p.code, name: p.name, manager: p.manager })
+    // 今の管理者を初期値にする（空のまま保存すると、選び直した人だけに置き換わってしまう）
+    setEditData({
+      code: p.code, name: p.name,
+      primary_manager_ids:   p.primary_manager_ids   ?? p.primary_managers.map((m) => m.id),
+      secondary_manager_ids: p.secondary_manager_ids ?? p.secondary_managers.map((m) => m.id),
+    })
   }
 
   return (
@@ -1223,7 +1230,7 @@ function GanttPanel() {
 
   const { data: projects = [] } = useQuery<any[]>({
     queryKey: ['projects-all'],
-    queryFn: () => api.get('/api/v1/attendance/projects/').then(r => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/attendance/projects/'),
   })
   // ガントチャートのタスク担当者用: 顧客ロール含む全社員
   const { data: ganttData, isLoading } = useQuery<any>({

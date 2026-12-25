@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { DollarSign, Download, FileText, Upload } from 'lucide-react'
 
@@ -89,7 +89,7 @@ export default function SalaryPage() {
 
   const { data: payslips = [], isLoading } = useQuery<Payslip[]>({
     queryKey: ['payslips'],
-    queryFn: () => api.get('/api/v1/salary/payslips/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/salary/payslips/'),
   })
 
   const download = async (id: string, year: number, month: number, type: 'xlsx' | 'pdf') => {

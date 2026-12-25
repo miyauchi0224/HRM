@@ -16,7 +16,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { EmployeePicker, EmployeeMultiPicker } from '@/components/form/EmployeePicker'
 import { SuggestInput } from '@/components/form/SuggestInput'
 import { nextSequenceNumbers } from '@/lib/textMatch'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import {
   GanttChartSquare, Plus, Pencil, Trash2, X,
@@ -163,7 +163,7 @@ export default function ProjectPage() {
   /** プロジェクト一覧（常時キャッシュ） */
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ['projects-all'],
-    queryFn: () => api.get('/api/v1/attendance/projects/').then(r => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/attendance/projects/'),
   })
 
 

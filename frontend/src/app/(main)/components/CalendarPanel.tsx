@@ -44,7 +44,7 @@ export default function CalendarPanel() {
   const qc = useQueryClient()
 
   // 祝日取得
-  const { data: holidays = [] } = useQuery({
+  const { data: holidays = [] } = useQuery<{ date: string; name: string }[]>({
     queryKey: ['holidays', year, month],
     queryFn: () =>
       api.get(`/api/v1/calendar/holidays/?year=${year}&month=${month}`)
@@ -52,7 +52,7 @@ export default function CalendarPanel() {
   })
 
   // カレンダーイベント取得（MS/Google）
-  const { data: events = [] } = useQuery({
+  const { data: events = [] } = useQuery<any[]>({
     queryKey: ['calendar-events', year, month],
     queryFn: () =>
       api.get(`/api/v1/calendar/events/?year=${year}&month=${month}`)

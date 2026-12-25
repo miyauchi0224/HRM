@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { Bot, CheckSquare, Lock, MessagesSquare, Plus, Square, Trash2 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
@@ -44,7 +44,7 @@ export default function OneOnOnePage() {
 
   const { data: meetings = [], isLoading } = useQuery<Meeting[]>({
     queryKey: ['one-on-ones'],
-    queryFn: () => api.get('/api/v1/one-on-one/meetings/?page_size=100').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/one-on-one/meetings/?page_size=100'),
   })
   const selected = meetings.find((m) => m.id === selectedId) ?? null
 

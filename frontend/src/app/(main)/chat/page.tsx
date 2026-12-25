@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { useEmployeeOptions, employeeSearchFields } from '@/lib/employees'
 import { filterAndRank } from '@/lib/textMatch'
@@ -66,7 +66,7 @@ export default function ChatPage() {
 
   const { data: rooms = [] } = useQuery<ChatRoom[]>({
     queryKey: ['chat-rooms'],
-    queryFn: () => api.get('/api/v1/chat/rooms/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/chat/rooms/'),
     refetchInterval: 5000,
   })
 
@@ -74,7 +74,7 @@ export default function ChatPage() {
     queryKey: ['chat-messages', selectedRoom?.id],
     queryFn: () =>
       selectedRoom
-        ? api.get(`/api/v1/chat/messages/?room=${selectedRoom.id}`).then((r) => r.data.results ?? r.data)
+        ? getAll(`/api/v1/chat/messages/?room=${selectedRoom.id}`)
         : Promise.resolve([]),
     enabled: !!selectedRoom,
     refetchInterval: 3000,

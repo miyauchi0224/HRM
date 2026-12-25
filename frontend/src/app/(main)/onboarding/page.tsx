@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { CheckCircle2, Circle, ClipboardList, Plus } from 'lucide-react'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
@@ -86,7 +86,7 @@ function EmployeeView() {
   const { data: assignments = [], isLoading } = useQuery<Assignment[]>({
     queryKey: ['onboarding-assignments'],
     queryFn: () =>
-      api.get('/api/v1/onboarding/assignments/').then((r) => r.data.results ?? r.data),
+      getAll('/api/v1/onboarding/assignments/'),
   })
 
   const completeMut = useMutation({
@@ -242,13 +242,13 @@ function HRView() {
   const { data: templates = [], isLoading: loadingTemplates } = useQuery<Template[]>({
     queryKey: ['onboarding-templates'],
     queryFn: () =>
-      api.get('/api/v1/onboarding/templates/').then((r) => r.data.results ?? r.data),
+      getAll('/api/v1/onboarding/templates/'),
   })
 
   const { data: assignments = [], isLoading: loadingAssignments } = useQuery<Assignment[]>({
     queryKey: ['onboarding-assignments'],
     queryFn: () =>
-      api.get('/api/v1/onboarding/assignments/').then((r) => r.data.results ?? r.data),
+      getAll('/api/v1/onboarding/assignments/'),
   })
 
 

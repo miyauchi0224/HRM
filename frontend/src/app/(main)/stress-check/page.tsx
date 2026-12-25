@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import Link from 'next/link'
 import { ClipboardList, Calendar, CheckCircle2, Clock, AlertCircle } from 'lucide-react'
 import { localDate } from '@/lib/date'
@@ -21,7 +21,7 @@ interface StressCheckPeriod {
 export default function StressCheckPage() {
   const { data: periods = [], isLoading } = useQuery<StressCheckPeriod[]>({
     queryKey: ['stress-check-periods'],
-    queryFn: () => api.get('/api/v1/stress-check/periods/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/stress-check/periods/'),
   })
 
   const today = localDate()

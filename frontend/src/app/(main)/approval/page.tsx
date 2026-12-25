@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { FileText, Plus, CheckCircle, XCircle, Clock, ChevronRight, Paperclip, Download, X, File, UserCheck } from 'lucide-react'
 import Link from 'next/link'
@@ -92,7 +92,7 @@ export default function ApprovalPage() {
 
   const { data: requests = [], isLoading } = useQuery<ApprovalRequest[]>({
     queryKey: ['approval-requests'],
-    queryFn: () => api.get('/api/v1/approval/requests/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/approval/requests/'),
   })
 
   const buildStepsMut = useMutation({

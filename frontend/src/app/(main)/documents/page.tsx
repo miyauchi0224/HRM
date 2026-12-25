@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import {
   FolderOpen, FileText, Upload, Download, Plus, File,
@@ -122,20 +122,20 @@ export default function DocumentsPage() {
   // ===== データ取得 =====
   const { data: categories = [] } = useQuery<DocumentCategory[]>({
     queryKey: ['doc-categories'],
-    queryFn:  () => api.get('/api/v1/documents/categories/').then((r) => r.data.results ?? r.data),
+    queryFn:  () => getAll('/api/v1/documents/categories/'),
   })
 
   const { data: documents = [], isLoading } = useQuery<Document[]>({
     queryKey: ['documents', selectedCategory],
     queryFn:  () => {
       const params = selectedCategory ? `?category=${selectedCategory}` : ''
-      return api.get(`/api/v1/documents/${params}`).then((r) => r.data.results ?? r.data)
+      return getAll(`/api/v1/documents/${params}`)
     },
   })
 
   const { data: projects = [] } = useQuery<Project[]>({
     queryKey: ['projects-list'],
-    queryFn:  () => api.get('/api/v1/attendance/projects/').then((r) => r.data.results ?? r.data),
+    queryFn:  () => getAll('/api/v1/attendance/projects/'),
     enabled: isHR,
   })
 

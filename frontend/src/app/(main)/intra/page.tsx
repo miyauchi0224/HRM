@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import {
   Newspaper, Plus, Search, Pin, MessageCircle, Eye,
@@ -58,7 +58,7 @@ export default function IntraPage() {
       const params = new URLSearchParams()
       if (debouncedQ) params.set('q', debouncedQ)
       if (category)   params.set('category', category)
-      return api.get(`/api/v1/intra/articles/?${params}`).then((r) => r.data.results ?? r.data)
+      return getAll(`/api/v1/intra/articles/?${params}`)
     },
   })
 

@@ -3,7 +3,7 @@ import { toast } from '@/lib/toast'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { BarChartHorizontal, CheckCircle2, Plus, Send } from 'lucide-react'
 import { localDate } from '@/lib/date'
@@ -34,7 +34,7 @@ export default function PulsePage() {
 
   const { data: surveys = [], isLoading } = useQuery<PulseSurvey[]>({
     queryKey: ['pulse-surveys'],
-    queryFn: () => api.get('/api/v1/pulse/surveys/?page_size=100').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/pulse/surveys/?page_size=100'),
   })
 
   const publish = useMutation({

@@ -1,7 +1,7 @@
 'use client'
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Package, Plus, ArrowRightLeft, Upload, Download } from 'lucide-react'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
@@ -49,7 +49,7 @@ export default function AssetsPage() {
 
   const { data: assets = [], isLoading } = useQuery<Asset[]>({
     queryKey: ['assets'],
-    queryFn: () => api.get('/api/v1/assets/items/').then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll('/api/v1/assets/items/'),
   })
 
   // 入力補完の候補（登録済みの資産から作る）

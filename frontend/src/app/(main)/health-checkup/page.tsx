@@ -2,7 +2,7 @@
 import { toast } from '@/lib/toast'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import api from '@/lib/api'
+import api, { getAll } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { AlertTriangle, Pencil, Plus, Stethoscope } from 'lucide-react'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
@@ -70,8 +70,7 @@ export default function HealthCheckupPage() {
 
   const { data: rows = [], isLoading } = useQuery<Checkup[]>({
     queryKey: ['health-checkups', fy, onlyPending],
-    queryFn: () => api.get(`/api/v1/health-checkups/?fiscal_year=${fy}&page_size=100${onlyPending ? '&followup_pending=true' : ''}`)
-      .then((r) => r.data.results ?? r.data),
+    queryFn: () => getAll(`/api/v1/health-checkups/?fiscal_year=${fy}&page_size=100${onlyPending ? '&followup_pending=true' : ''}`),
   })
   const { data: summary } = useQuery<Summary>({
     queryKey: ['health-checkups-summary', fy],
