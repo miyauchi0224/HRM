@@ -74,7 +74,10 @@ class ArticleRead(SoftDeleteModel):
     read_at    = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ('article', 'user')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['article', 'user'], condition=models.Q(is_deleted=False), name='uniq_intra_articleread_article_user'),
+        ]
         verbose_name    = '既読'
         ordering        = ['-read_at']
 

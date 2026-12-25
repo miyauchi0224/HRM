@@ -54,7 +54,10 @@ class ComplianceChecklistProgress(SoftDeleteModel):
     class Meta:
         verbose_name = 'チェックリスト進捗'
         verbose_name_plural = 'チェックリスト進捗'
-        unique_together = ('user', 'item')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'item'], condition=models.Q(is_deleted=False), name='uniq_compli_compliancechec_user_item'),
+        ]
         ordering = ['item__section', 'item__order']
 
     def __str__(self):

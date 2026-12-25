@@ -53,7 +53,10 @@ class DailyReport(SoftDeleteModel):
 
     class Meta:
         verbose_name    = '日報'
-        unique_together = ('employee', 'report_date')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['employee', 'report_date'], condition=models.Q(is_deleted=False), name='uniq_todo_dailyreport_employee_report_d'),
+        ]
         ordering        = ['-report_date']
 
     def __str__(self):

@@ -66,8 +66,10 @@ class PulseParticipation(SoftDeleteModel):
 
     class Meta:
         verbose_name    = 'パルスサーベイ回答済み'
-        unique_together = ('survey', 'employee')
-
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['survey', 'employee'], condition=models.Q(is_deleted=False), name='uniq_pulse__pulseparticipa_survey_employee'),
+        ]
 
 class PulseResponse(SoftDeleteModel):
     """回答内容。匿名サーベイでは employee を NULL にする"""

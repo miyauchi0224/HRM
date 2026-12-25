@@ -75,7 +75,10 @@ class MBOReport(SoftDeleteModel):
 
     class Meta:
         verbose_name    = 'MBO月間報告'
-        unique_together = ('goal', 'month')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['goal', 'month'], condition=models.Q(is_deleted=False), name='uniq_mbo_mboreport_goal_month'),
+        ]
         ordering        = ['-month']
 
 
@@ -94,5 +97,8 @@ class DailyReport(SoftDeleteModel):
     updated_at  = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ('employee', 'report_date')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['employee', 'report_date'], condition=models.Q(is_deleted=False), name='uniq_mbo_dailyreport_employee_report_d'),
+        ]
         ordering        = ['-report_date']

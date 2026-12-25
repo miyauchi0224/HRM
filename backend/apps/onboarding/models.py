@@ -77,8 +77,10 @@ class OnboardingAssignment(SoftDeleteModel):
 
     class Meta:
         verbose_name = 'オンボーディングアサイン'
-        unique_together = [['template', 'employee']]
-
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['template', 'employee'], condition=models.Q(is_deleted=False), name='uniq_onboar_onboardingassi_template_employee'),
+        ]
     def __str__(self):
         return f'{self.employee} - {self.template}'
 
@@ -108,7 +110,9 @@ class OnboardingTaskItem(SoftDeleteModel):
 
     class Meta:
         verbose_name = 'タスク進捗'
-        unique_together = [['assignment', 'template_task']]
-
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['assignment', 'template_task'], condition=models.Q(is_deleted=False), name='uniq_onboar_onboardingtask_assignme_template'),
+        ]
     def __str__(self):
         return f'{self.assignment} - {self.template_task}'

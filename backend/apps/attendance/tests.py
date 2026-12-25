@@ -253,3 +253,122 @@ class TestAttendanceUploadTarget:
         res = api_client.post(ATT_BASE + 'upload/', {'file': _csv_file()}, format='multipart')
         assert res.status_code == status.HTTP_404_NOT_FOUND
         assert '対象社員を選んでください' in res.data['error']
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ▌ プロジェクト管理者の更新（主・従の入れ替え）
+# ─────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.django_db
+class TestProjectManagerUpdate:
+    def _roles(self, project):
+        from apps.attendance.models import ProjectManager
+        return {str(pm.employee_id): pm.role for pm in ProjectManager.objects.filter(project=project)}
+
+    def _make(self, auth_client, primary, secondary):
+        res = auth_client.post(PROJ_BASE, {
+            'code': 'PJ-MGR-01', 'name': '管理者テスト',
+            'primary_manager_ids': primary, 'secondary_manager_ids': secondary,
+        }, format='json')
+        assert res.status_code == status.HTTP_201_CREATED, res.data
+        from apps.attendance.models import Project
+        return Project.objects.get(code='PJ-MGR-01')
+
+    def test_swap_primary_and_secondary_keeps_both(self, auth_client):
+        a, b = EmployeeFactory(), EmployeeFactory()
+        p = self._make(auth_client, [str(a.id)], [str(b.id)])
+        res = auth_client.patch(f'{PROJ_BASE}{p.id}/', {
+            'primary_manager_ids': [str(b.id)], 'secondary_manager_ids': [str(a.id)],
+        }, format='json')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert self._roles(p) == {str(b.id): 'primary', str(a.id): 'secondary'}
+
+    def test_move_secondary_to_primary_only(self, auth_client):
+        a, b = EmployeeFactory(), EmployeeFactory()
+        p = self._make(auth_client, [str(a.id)], [str(b.id)])
+        res = auth_client.patch(f'{PROJ_BASE}{p.id}/', {
+            'primary_manager_ids': [str(a.id), str(b.id)], 'secondary_manager_ids': [],
+        }, format='json')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert self._roles(p) == {str(a.id): 'primary', str(b.id): 'primary'}
+
+    def test_omitted_role_is_kept(self, auth_client):
+        a, b, c = EmployeeFactory(), EmployeeFactory(), EmployeeFactory()
+        p = self._make(auth_client, [str(a.id)], [str(b.id)])
+        res = auth_client.patch(f'{PROJ_BASE}{p.id}/', {'primary_manager_ids': [str(c.id)]}, format='json')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert self._roles(p) == {str(c.id): 'primary', str(b.id): 'secondary'}
+
+    def test_name_only_update_keeps_managers(self, auth_client):
+        a, b = EmployeeFactory(), EmployeeFactory()
+        p = self._make(auth_client, [str(a.id)], [str(b.id)])
+        res = auth_client.patch(f'{PROJ_BASE}{p.id}/', {'name': '改名'}, format='json')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert self._roles(p) == {str(a.id): 'primary', str(b.id): 'secondary'}
+
+    def test_remove_then_add_back(self, auth_client):
+        """一度外した人を戻せる（論理削除の行が一意制約に残っていても 500 にならない）"""
+        a, b = EmployeeFactory(), EmployeeFactory()
+        p = self._make(auth_client, [str(a.id)], [str(b.id)])
+        res = auth_client.patch(f'{PROJ_BASE}{p.id}/', {'secondary_manager_ids': []}, format='json')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert self._roles(p) == {str(a.id): 'primary'}
+        res = auth_client.patch(f'{PROJ_BASE}{p.id}/', {'secondary_manager_ids': [str(b.id)]}, format='json')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert self._roles(p) == {str(a.id): 'primary', str(b.id): 'secondary'}
+        assert res.data['secondary_manager_ids'] == [str(b.id)]
+
+
+@pytest.mark.django_db
+class TestAttendanceProjectRecordsResave:
+    def test_save_same_project_twice(self, auth_client, employee_user):
+        """同じプロジェクトの作業時間を 2 回保存しても 500 にならない（論理削除の行が一意制約に残る問題）"""
+        record = AttendanceRecordFactory(employee=employee_user)
+        project = ProjectFactory()
+        body = {'clock_in': '09:00:00', 'clock_out': '18:00:00', 'break_minutes': 60,
+                'project_records': [{'project': str(project.id), 'minutes': 120}]}
+        res = auth_client.patch(f'{ATT_BASE}{record.id}/', body, format='json')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        body['project_records'][0]['minutes'] = 180
+        res = auth_client.patch(f'{ATT_BASE}{record.id}/', body, format='json')
+        assert res.status_code == status.HTTP_200_OK, res.data
+        from apps.attendance.models import AttendanceProjectRecord
+        rows = AttendanceProjectRecord.objects.filter(attendance=record)
+        assert [r.minutes for r in rows] == [180]
+
+
+@pytest.mark.django_db
+class TestRecreateAfterSoftDelete:
+    """論理削除したものと同じ番号・同じ日付で、また登録できる（以前は一意制約違反で 500）"""
+
+    def _project(self, client, code='PJ-RE-01'):
+        return client.post(PROJ_BASE, {'code': code, 'name': 'x',
+                                       'primary_manager_ids': [], 'secondary_manager_ids': []}, format='json')
+
+    def test_project_code_reusable_after_delete(self, hr_client):
+        r1 = self._project(hr_client)
+        assert r1.status_code == status.HTTP_201_CREATED, r1.data
+        assert hr_client.delete(f"{PROJ_BASE}{r1.data['id']}/").status_code == status.HTTP_204_NO_CONTENT
+        r2 = self._project(hr_client)
+        assert r2.status_code == status.HTTP_201_CREATED, r2.data
+
+    def test_live_duplicate_code_is_still_rejected(self, hr_client):
+        assert self._project(hr_client).status_code == status.HTTP_201_CREATED
+        r = self._project(hr_client)
+        assert r.status_code == status.HTTP_400_BAD_REQUEST
+        assert 'code' in r.data
+
+    def test_restore_conflict_returns_400(self, hr_client):
+        r1 = self._project(hr_client)
+        hr_client.delete(f"{PROJ_BASE}{r1.data['id']}/")
+        assert self._project(hr_client).status_code == status.HTTP_201_CREATED
+        r = hr_client.post(f"{PROJ_BASE}{r1.data['id']}/restore/")
+        assert r.status_code == status.HTTP_400_BAD_REQUEST, getattr(r, 'data', r)
+
+    def test_daily_report_recreate_same_day(self, auth_client):
+        url = '/api/v1/todo/daily-reports/'
+        r1 = auth_client.post(url, {'report_date': '2026-12-01', 'content': 'x'}, format='json')
+        assert r1.status_code == status.HTTP_201_CREATED, r1.data
+        assert auth_client.delete(f"{url}{r1.data['id']}/").status_code == status.HTTP_204_NO_CONTENT
+        r2 = auth_client.post(url, {'report_date': '2026-12-01', 'content': 'y'}, format='json')
+        assert r2.status_code == status.HTTP_201_CREATED, r2.data

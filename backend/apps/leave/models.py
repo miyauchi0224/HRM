@@ -14,7 +14,10 @@ class LeaveBalance(SoftDeleteModel):
     rollover_done = models.BooleanField(default=False, verbose_name='年度繰越の処理済み')
 
     class Meta:
-        unique_together = ('employee', 'fiscal_year')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['employee', 'fiscal_year'], condition=models.Q(is_deleted=False), name='uniq_leave_leavebalance_employee_fiscal_y'),
+        ]
         verbose_name    = '有給残日数'
 
     @property
@@ -87,7 +90,10 @@ class LeaveGrant(SoftDeleteModel):
 
     class Meta:
         verbose_name    = '有給付与履歴'
-        unique_together = ('employee', 'grant_date')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['employee', 'grant_date'], condition=models.Q(is_deleted=False), name='uniq_leave_leavegrant_employee_grant_da'),
+        ]
         ordering        = ['-grant_date']
 
     def __str__(self):

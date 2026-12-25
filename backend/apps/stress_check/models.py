@@ -108,8 +108,10 @@ class StressCheckResponse(SoftDeleteModel):
 
     class Meta:
         verbose_name = 'ストレスチェック回答'
-        unique_together = [['period', 'employee']]
-
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['period', 'employee'], condition=models.Q(is_deleted=False), name='uniq_stress_stresscheckres_period_employee'),
+        ]
     def __str__(self):
         return f'{self.employee} - {self.period}'
 

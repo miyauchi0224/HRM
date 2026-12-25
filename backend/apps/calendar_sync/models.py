@@ -23,7 +23,10 @@ class UserCalendarToken(SoftDeleteModel):
 
     class Meta:
         verbose_name = 'カレンダーOAuthトークン'
-        unique_together = ('user', 'provider')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'provider'], condition=models.Q(is_deleted=False), name='uniq_calend_usercalendarto_user_provider'),
+        ]
         ordering = ['-created_at']
 
     def __str__(self):

@@ -33,7 +33,7 @@ class Asset(SoftDeleteModel):
         POOR = 'poor', '劣化'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    asset_number = models.CharField(max_length=50, unique=True, verbose_name='資産番号')
+    asset_number = models.CharField(max_length=50, verbose_name='資産番号')
     name = models.CharField(max_length=200, verbose_name='資産名')
     category = models.ForeignKey(AssetCategory, on_delete=models.SET_NULL, null=True,
                                  related_name='assets')
@@ -54,6 +54,10 @@ class Asset(SoftDeleteModel):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['asset_number'], condition=models.Q(is_deleted=False), name='uniq_assets_asset_asset_nu'),
+        ]
         verbose_name = '資産'
         ordering = ['asset_number']
 

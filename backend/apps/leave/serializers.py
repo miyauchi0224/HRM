@@ -127,6 +127,6 @@ class LeaveGrantSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, data):
-        if LeaveGrant.all_objects.filter(employee=data['employee'], grant_date=data['grant_date']).exists():
+        if LeaveGrant.objects.filter(employee=data['employee'], grant_date=data['grant_date']).exists():
             raise serializers.ValidationError({'grant_date': 'この社員にはこの日付の付与がすでにあります'})
         return data

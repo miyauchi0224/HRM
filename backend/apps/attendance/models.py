@@ -18,7 +18,10 @@ class ProjectManager(SoftDeleteModel):
 
     class Meta:
         verbose_name = 'プロジェクト管理者'
-        unique_together = ('project', 'employee')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['project', 'employee'], condition=models.Q(is_deleted=False), name='uniq_attend_projectmanager_project_employee'),
+        ]
         ordering = ['role', 'created_at']
 
     def __str__(self):
@@ -27,7 +30,7 @@ class ProjectManager(SoftDeleteModel):
 
 class Project(SoftDeleteModel):
     id          = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    code        = models.CharField(max_length=50, unique=True, verbose_name='件番')
+    code        = models.CharField(max_length=50, verbose_name='件番')
     name        = models.CharField(max_length=200, verbose_name='プロジェクト名')
     description = models.TextField(blank=True, verbose_name='概要')
     is_active    = models.BooleanField(default=True)
@@ -36,6 +39,10 @@ class Project(SoftDeleteModel):
     created_at  = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['code'], condition=models.Q(is_deleted=False), name='uniq_attend_project_code'),
+        ]
         verbose_name = 'プロジェクト'
         ordering     = ['-created_at']
 
@@ -89,7 +96,7 @@ class WorkRule(SoftDeleteModel):
     定時時間・休憩時間などをハードコードせずDBで管理する。
     複数の就業パターン（本社・出向先など）に対応可能。
     """
-    name               = models.CharField(max_length=100, unique=True, verbose_name='ルール名')
+    name               = models.CharField(max_length=100, verbose_name='ルール名')
     work_start         = models.TimeField(verbose_name='定時開始')
     work_end           = models.TimeField(verbose_name='定時終了')
     standard_minutes   = models.PositiveIntegerField(default=480, verbose_name='所定労働時間（分）')
@@ -98,6 +105,10 @@ class WorkRule(SoftDeleteModel):
     is_default         = models.BooleanField(default=False, verbose_name='デフォルトルール')
 
     class Meta:
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['name'], condition=models.Q(is_deleted=False), name='uniq_attend_workrule_name'),
+        ]
         verbose_name = '勤怠ルール'
 
     def __str__(self):
@@ -148,7 +159,10 @@ class AttendanceRecord(SoftDeleteModel):
 
     class Meta:
         verbose_name        = '勤怠記録'
-        unique_together     = ('employee', 'date')  # 同じ社員・同じ日は1件のみ
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['employee', 'date'], condition=models.Q(is_deleted=False), name='uniq_attend_attendancereco_employee_date'),  # 同じ社員・同じ日は1件のみ
+        ]
         ordering            = ['-date']
 
     def __str__(self):
@@ -205,7 +219,10 @@ class AttendanceProjectRecord(SoftDeleteModel):
 
     class Meta:
         verbose_name        = 'プロジェクト作業記録'
-        unique_together     = ('attendance', 'project')  # 同じ勤怠に同じPJは1件のみ
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['attendance', 'project'], condition=models.Q(is_deleted=False), name='uniq_attend_attendanceproj_attendan_project'),  # 同じ勤怠に同じPJは1件のみ
+        ]
         ordering            = ['project__code']
 
     def __str__(self):

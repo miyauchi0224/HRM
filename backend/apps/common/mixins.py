@@ -6,6 +6,7 @@ ModelViewSet に先に継承させることで：
 - restore  → 非表示解除アクション（HR/管理者のみ）
 - AuditLog は signals.py でシグナルベースに自動記録
 """
+from django.db import IntegrityError, transaction
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -49,7 +50,13 @@ class SoftDeleteViewSetMixin:
         except (model.DoesNotExist, AttributeError):
             return Response({'detail': '削除済みレコードが見つかりません'}, status=status.HTTP_404_NOT_FOUND)
 
-        instance.restore()
+        # 削除後に同じ番号・同じ日付のデータが作られていると、復元すると重複になる
+        try:
+            with transaction.atomic():
+                instance.restore()
+        except IntegrityError:
+            return Response({'detail': '同じ番号（または同じ日付）のデータがすでにあるため復元できません'},
+                            status=status.HTTP_400_BAD_REQUEST)
         AuditLog.log(
             user=request.user,
             action=AuditLog.Action.RESTORE,

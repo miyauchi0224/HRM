@@ -10,6 +10,7 @@ attendance/serializers.py
   - AttendanceRecordSerializer は project_records のネスト書き込みに対応。
     validate() でプロジェクト合計分数 ≦ 労働時間を検証する。
 """
+from django.db import transaction
 from rest_framework import serializers
 from .models import (
     AttendanceRecord, AttendanceProjectRecord, AttendanceModRequest,
@@ -109,53 +110,66 @@ class ProjectSerializer(serializers.ModelSerializer):
         SerializerMethodField は read_only のため validated_data に含まれない。
         代わりに self.initial_data（生リクエストデータ）から取得する。
         """
-        primary_ids   = self.initial_data.get('primary_manager_ids', [])
-        secondary_ids = self.initial_data.get('secondary_manager_ids', [])
+        primary_ids   = self.initial_data.get('primary_manager_ids', []) or []
+        secondary_ids = self.initial_data.get('secondary_manager_ids', []) or []
 
-        instance = super().create(validated_data)
-
-        for emp_id in primary_ids:
-            ProjectManager.objects.get_or_create(
-                project=instance, employee_id=emp_id,
-                defaults={'role': ProjectManager.Role.PRIMARY},
-            )
-        for emp_id in secondary_ids:
-            ProjectManager.objects.get_or_create(
-                project=instance, employee_id=emp_id,
-                defaults={'role': ProjectManager.Role.SECONDARY},
-            )
+        with transaction.atomic():
+            instance = super().create(validated_data)
+            _set_project_managers(instance, primary_ids, secondary_ids)
         return instance
 
+    @transaction.atomic
     def update(self, instance, validated_data):
         """
-        プロジェクト更新時、*_ids が送られた場合は既存の
-        ProjectManager を削除して再登録する（洗い替え）。
-        None の場合（キー未送信）はそのまま維持する。
+        プロジェクト更新時、*_ids が送られた場合は管理者を入れ替える。
+        None の場合（キー未送信）はその役割の現在の管理者を維持する。
         """
         primary_ids   = self.initial_data.get('primary_manager_ids',   None)
         secondary_ids = self.initial_data.get('secondary_manager_ids', None)
 
         instance = super().update(instance, validated_data)
 
-        if primary_ids is not None:
-            # 洗い替え: 既存の主管理者を全削除 → 再登録
-            instance.project_managers.filter(role=ProjectManager.Role.PRIMARY).delete()
-            for emp_id in primary_ids:
-                ProjectManager.objects.get_or_create(
-                    project=instance, employee_id=emp_id,
-                    defaults={'role': ProjectManager.Role.PRIMARY},
-                )
+        if primary_ids is None and secondary_ids is None:
+            return instance
 
-        if secondary_ids is not None:
-            # 洗い替え: 既存の従管理者を全削除 → 再登録
-            instance.project_managers.filter(role=ProjectManager.Role.SECONDARY).delete()
-            for emp_id in secondary_ids:
-                ProjectManager.objects.get_or_create(
-                    project=instance, employee_id=emp_id,
-                    defaults={'role': ProjectManager.Role.SECONDARY},
-                )
-
+        current = list(instance.project_managers.values_list('employee_id', 'role'))
+        if primary_ids is None:
+            primary_ids = [e for e, r in current if r == ProjectManager.Role.PRIMARY]
+        if secondary_ids is None:
+            secondary_ids = [e for e, r in current if r == ProjectManager.Role.SECONDARY]
+        _set_project_managers(instance, primary_ids, secondary_ids)
         return instance
+
+
+def _set_project_managers(project, primary_ids, secondary_ids):
+    """
+    プロジェクトの主・従管理者を、指定どおりの顔ぶれにする。
+
+    ProjectManager は論理削除のため、外した人の行が (project, employee) の一意制約に残る。
+    行を作り直すと「一度外した人を戻す」「主と従を入れ替える」ときに一意制約違反（500）になるので、
+    既存の行（削除済みを含む）があればそれを使い回し、役割を更新して復活させる。
+    両方に入っている人は主として扱う。
+    """
+    primary = list(dict.fromkeys(str(e) for e in primary_ids))
+    secondary = [e for e in dict.fromkeys(str(e) for e in secondary_ids) if e not in primary]
+    desired = {e: ProjectManager.Role.PRIMARY for e in primary}
+    desired.update({e: ProjectManager.Role.SECONDARY for e in secondary})
+
+    rows = {str(pm.employee_id): pm for pm in ProjectManager.all_objects.filter(project=project)}
+    for emp_id, pm in rows.items():
+        role = desired.get(emp_id)
+        if role is None:
+            if not pm.is_deleted:
+                pm.soft_delete()
+        elif pm.is_deleted or pm.role != role:
+            pm.role = role
+            pm.is_deleted = False
+            pm.deleted_at = None
+            pm.deleted_by = None
+            pm.save(update_fields=['role', 'is_deleted', 'deleted_at', 'deleted_by'])
+    for emp_id, role in desired.items():
+        if emp_id not in rows:
+            ProjectManager.objects.create(project=project, employee_id=emp_id, role=role)
 
 
 class ProjectTaskSerializer(serializers.ModelSerializer):
@@ -248,12 +262,17 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
                 )
         return data
 
+    @transaction.atomic
     def update(self, instance, validated_data):
-        """project_records は一旦全削除して再登録（洗い替え）"""
+        """
+        project_records は一旦全削除して再登録（洗い替え）。
+        論理削除だと (attendance, project) の一意制約に古い行が残り、
+        同じプロジェクトで 2 回目に保存したときに 500 になるため、明細は物理削除する。
+        """
         project_records_data = validated_data.pop('project_records', None)
         instance = super().update(instance, validated_data)
         if project_records_data is not None:
-            instance.project_records.all().delete()
+            AttendanceProjectRecord.all_objects.filter(attendance=instance).hard_delete()
             for pr in project_records_data:
                 AttendanceProjectRecord.objects.create(attendance=instance, **pr)
         return instance

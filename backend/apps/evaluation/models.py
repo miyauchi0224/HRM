@@ -20,7 +20,10 @@ class EvaluationPeriod(SoftDeleteModel):
 
     class Meta:
         verbose_name = '評価期間'
-        unique_together = [['fiscal_year', 'period_type']]
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['fiscal_year', 'period_type'], condition=models.Q(is_deleted=False), name='uniq_evalua_evaluationperi_fiscal_y_period_t'),
+        ]
         ordering = ['-fiscal_year', 'period_type']
 
     def __str__(self):
@@ -70,8 +73,10 @@ class Evaluation360(SoftDeleteModel):
 
     class Meta:
         verbose_name = '360度評価'
-        unique_together = [['period', 'subject', 'evaluator']]
-
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['period', 'subject', 'evaluator'], condition=models.Q(is_deleted=False), name='uniq_evalua_evaluation360_period_subject_evaluato'),
+        ]
 
 class EvaluationScore(SoftDeleteModel):
     """評価項目ごとのスコア"""
@@ -83,4 +88,7 @@ class EvaluationScore(SoftDeleteModel):
     comment = models.TextField(blank=True)
 
     class Meta:
-        unique_together = [['evaluation', 'question']]
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['evaluation', 'question'], condition=models.Q(is_deleted=False), name='uniq_evalua_evaluationscor_evaluati_question'),
+        ]

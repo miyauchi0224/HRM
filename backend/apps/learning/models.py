@@ -106,7 +106,10 @@ class CourseEnrollment(SoftDeleteModel):
 
     class Meta:
         verbose_name = '受講記録'
-        unique_together = [['course', 'employee']]
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['course', 'employee'], condition=models.Q(is_deleted=False), name='uniq_learni_courseenrollme_course_employee'),
+        ]
         ordering = ['-created_at']
 
 
@@ -191,4 +194,7 @@ class QuizAnswer(SoftDeleteModel):
 
     class Meta:
         verbose_name = 'テスト回答'
-        unique_together = [['attempt', 'question']]
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['attempt', 'question'], condition=models.Q(is_deleted=False), name='uniq_learni_quizanswer_attempt_question'),
+        ]

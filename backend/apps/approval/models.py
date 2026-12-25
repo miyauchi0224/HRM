@@ -116,8 +116,10 @@ class ApprovalStep(SoftDeleteModel):
     class Meta:
         verbose_name = '承認ステップ'
         ordering = ['order']
-        unique_together = [['request', 'order']]
-
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['request', 'order'], condition=models.Q(is_deleted=False), name='uniq_approv_approvalstep_request_order'),
+        ]
 
 class ApprovalDelegation(SoftDeleteModel):
     """

@@ -13,12 +13,16 @@ class AccountItem(SoftDeleteModel):
         OTHER         = 'other',         'その他'
 
     id        = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    code      = models.CharField(max_length=20, unique=True, verbose_name='科目コード')
+    code      = models.CharField(max_length=20, verbose_name='科目コード')
     name      = models.CharField(max_length=100, verbose_name='科目名')
     category  = models.CharField(max_length=20, choices=Category.choices)
     is_active = models.BooleanField(default=True)
 
     class Meta:
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['code'], condition=models.Q(is_deleted=False), name='uniq_expens_accountitem_code'),
+        ]
         verbose_name = '勘定科目'
         ordering     = ['code']
 

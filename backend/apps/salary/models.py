@@ -6,12 +6,16 @@ from apps.common.models import SoftDeleteModel
 
 class SalaryGrade(SoftDeleteModel):
     id           = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    grade        = models.PositiveIntegerField(unique=True, verbose_name='等級')
+    grade        = models.PositiveIntegerField(verbose_name='等級')
     base_salary  = models.PositiveIntegerField(verbose_name='基本給（円）')
     valid_from   = models.DateField(verbose_name='適用開始日')
     valid_to     = models.DateField(null=True, blank=True, verbose_name='適用終了日')
 
     class Meta:
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['grade'], condition=models.Q(is_deleted=False), name='uniq_salary_salarygrade_grade'),
+        ]
         verbose_name = '給与等級マスタ'
         ordering     = ['grade']
 
@@ -120,7 +124,10 @@ class Payslip(SoftDeleteModel):
 
     class Meta:
         verbose_name    = '給与明細'
-        unique_together = ('employee', 'year', 'month')
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['employee', 'year', 'month'], condition=models.Q(is_deleted=False), name='uniq_salary_payslip_employee_year_month'),
+        ]
         ordering        = ['-year', '-month']
 
     def __str__(self):

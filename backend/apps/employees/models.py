@@ -18,7 +18,7 @@ class Employee(SoftDeleteModel):
 
     id                = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user              = models.OneToOneField(User, on_delete=models.CASCADE, related_name='employee')
-    employee_number   = models.CharField(max_length=20, unique=True, verbose_name='社員番号')
+    employee_number   = models.CharField(max_length=20, verbose_name='社員番号')
     last_name         = models.CharField(max_length=50, verbose_name='姓')
     first_name        = models.CharField(max_length=50, blank=True, verbose_name='名')
     last_name_kana    = models.CharField(max_length=50, blank=True, verbose_name='姓（カナ）')
@@ -57,6 +57,10 @@ class Employee(SoftDeleteModel):
     updated_at        = models.DateTimeField(auto_now=True)
 
     class Meta:
+        # 論理削除した行は一意の判定から外す（削除したものと同じ番号・同じ日付でまた登録できるように）
+        constraints = [
+            models.UniqueConstraint(fields=['employee_number'], condition=models.Q(is_deleted=False), name='uniq_employ_employee_employee'),
+        ]
         verbose_name        = '社員情報'
         verbose_name_plural = '社員情報'
         ordering            = ['employee_number']
