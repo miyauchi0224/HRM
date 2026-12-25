@@ -330,7 +330,7 @@ export default function ProjectPage() {
   // ── レンダリング ──────────────────────────────────────────────────────────
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+    <div className="flex h-full overflow-hidden">
 
       {/* ══ 左カラム: プロジェクト一覧 ══ */}
       <div className="w-80 flex-shrink-0 border-r border-gray-200 bg-white flex flex-col">

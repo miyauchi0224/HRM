@@ -12,6 +12,7 @@ import { Users, Plus, Search, X, Pencil, Check, Trash2, PhoneCall, AlertCircle, 
 import { localDate } from '@/lib/date'
 import HelpTip from '@/components/HelpTip'
 
+import PageHeader from '@/components/PageHeader'
 interface EmergencyContact {
   id: string
   name: string
@@ -94,27 +95,31 @@ export default function EmployeesPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Users size={22} /> 社員情報
-        </h1>
-        <div className="flex items-center gap-2">
-          {isHR && (
-            <button
-              onClick={() => setShowImport(true)}
-              className="flex items-center gap-2 border border-blue-300 text-blue-600 hover:bg-blue-50 text-sm font-medium px-4 py-2 rounded-lg"
-            >
-              <Upload size={16} /> CSV一括登録
-            </button>
-          )}
-          <button
-            onClick={() => setShowNew(true)}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
-          >
-            <Plus size={16} /> 社員を追加
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        icon={Users}
+        title="社員情報"
+        description="社員の基本情報・連絡先・異動履歴の確認と登録ができます"
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {isHR && (
+                <button
+                  onClick={() => setShowImport(true)}
+                  className="flex items-center gap-2 border border-blue-300 text-blue-600 hover:bg-blue-50 text-sm font-medium px-4 py-2 rounded-lg"
+                >
+                  <Upload size={16} /> CSV一括登録
+                </button>
+              )}
+              <button
+                onClick={() => setShowNew(true)}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
+              >
+                <Plus size={16} /> 社員を追加
+              </button>
+            </div>
+          </>
+        }
+      />
 
       <div className="flex gap-6">
         {/* 左: 一覧 */}

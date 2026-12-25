@@ -1,8 +1,9 @@
 'use client'
 import { useAuthStore } from '@/lib/store'
 import ComplianceChecklist from '../components/ComplianceChecklist'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, ShieldCheck } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 export default function CompliancePage() {
   const user = useAuthStore((s) => s.user)
   const isHR = user?.role === 'hr' || user?.role === 'admin'
@@ -21,7 +22,11 @@ export default function CompliancePage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">コンプライアンスチェックリスト</h1>
+      <PageHeader
+        icon={ShieldCheck}
+        title="コンプライアンスチェックリスト"
+        description="労務関係の法令対応のチェックリストです"
+      />
       <ComplianceChecklist />
     </div>
   )

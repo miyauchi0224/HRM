@@ -6,6 +6,7 @@ import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Cog, Play, Plus, Send, Trash2 } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface JobRun {
   id: string
   job_name: string
@@ -37,9 +38,11 @@ export default function SystemPage() {
   const isAdmin = useAuthStore((s) => s.user?.role) === 'admin'
   return (
     <div className="max-w-4xl space-y-8">
-      <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-        <Cog size={22} /> 通知連携・定期ジョブ
-      </h1>
+      <PageHeader
+        icon={Cog}
+        title="通知連携・定期ジョブ"
+        description="Slack・Teams への通知連携と、自動で動く定期処理の状態を確認します"
+      />
       <WebhookEndpoints isAdmin={isAdmin} />
       <Jobs isAdmin={isAdmin} />
     </div>

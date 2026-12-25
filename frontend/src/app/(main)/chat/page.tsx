@@ -6,7 +6,7 @@ import { useAuthStore } from '@/lib/store'
 import { useEmployeeOptions, employeeSearchFields } from '@/lib/employees'
 import { filterAndRank } from '@/lib/textMatch'
 import { EmployeeMultiPicker } from '@/components/form/EmployeePicker'
-import { MessageSquare, Plus, Send, Paperclip, X, FileText, Image as ImageIcon, Users, Sparkles, Loader2 } from 'lucide-react'
+import { MessageSquare, Plus, Send, Paperclip, X, FileText, Image as ImageIcon, Users, Sparkles, Loader2, ChevronLeft } from 'lucide-react'
 
 const MAX_TOTAL_BYTES = 10 * 1024 * 1024 // 10MB
 
@@ -148,13 +148,14 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-64px)] bg-gray-50">
+    <div className="flex h-full bg-gray-50">
       {/* サイドバー: ルーム一覧 */}
-      <div className="w-72 bg-white border-r flex flex-col">
+      {/* スマホでは「一覧」と「トーク」を切り替えて 1 画面ずつ出す */}
+      <div className={`${selectedRoom ? 'hidden md:flex' : 'flex'} w-full md:w-72 shrink-0 bg-white border-r flex-col`}>
         <div className="p-4 border-b">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <MessageSquare className="text-indigo-600" size={20} />
+              <MessageSquare className="text-blue-600" size={20} />
               <h2 className="font-bold text-gray-800">チャット</h2>
             </div>
             <button
@@ -175,7 +176,7 @@ export default function ChatPage() {
                 key={room.id}
                 onClick={() => setSelectedRoom(room)}
                 className={`w-full text-left px-4 py-3 hover:bg-gray-50 border-b transition-colors ${
-                  selectedRoom?.id === room.id ? 'bg-indigo-50 border-l-4 border-l-indigo-500' : ''
+                  selectedRoom?.id === room.id ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -186,7 +187,7 @@ export default function ChatPage() {
                     )}
                   </div>
                   {room.unread_count > 0 && (
-                    <span className="ml-2 bg-indigo-500 text-white text-xs rounded-full px-1.5 py-0.5 shrink-0">
+                    <span className="ml-2 bg-blue-500 text-white text-xs rounded-full px-1.5 py-0.5 shrink-0">
                       {room.unread_count}
                     </span>
                   )}
@@ -198,11 +199,18 @@ export default function ChatPage() {
       </div>
 
       {/* メインエリア */}
-      <div className="flex-1 flex flex-col">
+      <div className={`${selectedRoom ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 flex-col`}>
         {selectedRoom ? (
           <>
-            <div className="bg-white border-b px-6 py-3 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm">
+            <div className="bg-white border-b px-4 md:px-6 py-3 flex items-center gap-3">
+              <button
+                onClick={() => setSelectedRoom(null)}
+                aria-label="ルーム一覧に戻る"
+                className="md:hidden -ml-1 p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">
                 {getRoomName(selectedRoom).slice(0, 1)}
               </div>
               <div className="flex-1">
@@ -217,7 +225,7 @@ export default function ChatPage() {
               {selectedRoom.room_type === 'group' && (
                 <button
                   onClick={() => setShowMemberMgmt(true)}
-                  className="flex items-center gap-1.5 text-sm text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors"
+                  className="flex items-center gap-1.5 text-sm text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors"
                   title="メンバー管理"
                 >
                   <Users size={16} />
@@ -246,7 +254,7 @@ export default function ChatPage() {
                       {!isMe && <p className="text-xs text-gray-400 mb-1">{msg.sender_name}</p>}
                       {(msg.content && !msg.is_deleted) && (
                         <div className={`px-4 py-2 rounded-2xl text-sm ${
-                          isMe ? 'bg-indigo-500 text-white rounded-br-sm' : 'bg-white text-gray-800 shadow-sm rounded-bl-sm'
+                          isMe ? 'bg-blue-500 text-white rounded-br-sm' : 'bg-white text-gray-800 shadow-sm rounded-bl-sm'
                         }`}>
                           {msg.content}
                         </div>
@@ -342,7 +350,7 @@ export default function ChatPage() {
                 </button>
                 <div className="flex-1 relative">
                   <textarea
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"
+                    className="w-full border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"
                     placeholder="メッセージを入力… (Sparklesボタンでメモ→AI文章化)"
                     rows={1}
                     value={message}
@@ -366,7 +374,7 @@ export default function ChatPage() {
                   disabled={!message.trim() && files.length === 0}
                   aria-label="送信"
                   data-tip="送信（Enter）。改行は Shift+Enter"
-                  className="bg-indigo-600 text-white p-2.5 rounded-xl hover:bg-indigo-700 disabled:opacity-40 shrink-0"
+                  className="bg-blue-600 text-white p-2.5 rounded-xl hover:bg-blue-700 disabled:opacity-40 shrink-0"
                 >
                   <Send size={18} />
                 </button>
@@ -458,7 +466,7 @@ function MemberManagementModal({
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-            <Users size={20} className="text-indigo-600" />
+            <Users size={20} className="text-blue-600" />
             メンバー管理
           </h2>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400">
@@ -477,7 +485,7 @@ function MemberManagementModal({
               return (
                 <div key={member.id} className="flex items-center justify-between px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold shrink-0">
                       {member.full_name.slice(0, 1)}
                     </div>
                     <div>
@@ -485,7 +493,7 @@ function MemberManagementModal({
                       <p className="text-xs text-gray-400">{member.email}</p>
                     </div>
                     {isCreator && (
-                      <span className="ml-2 text-xs bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full">
+                      <span className="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">
                         作成者
                       </span>
                     )}
@@ -511,7 +519,7 @@ function MemberManagementModal({
             メンバーを追加
           </p>
           <input
-            className="w-full border rounded-lg px-3 py-2 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="w-full border rounded-lg px-3 py-2 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-blue-300"
             placeholder="氏名・フリガナ・部署・メールで検索..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -536,7 +544,7 @@ function MemberManagementModal({
                   <button
                     onClick={() => emp.user && addMut.mutate(emp.user.id)}
                     disabled={addMut.isPending}
-                    className="text-xs text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded-lg transition-colors disabled:opacity-50"
+                    className="text-xs text-blue-600 hover:bg-blue-50 px-2 py-1 rounded-lg transition-colors disabled:opacity-50"
                   >
                     追加
                   </button>
@@ -602,7 +610,7 @@ function NewGroupModal({ onClose, onCreated }: { onClose: () => void; onCreated:
           <button
             onClick={() => createMut.mutate()}
             disabled={!name || memberIds.length === 0}
-            className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
+            className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
           >作成</button>
         </div>
       </div>

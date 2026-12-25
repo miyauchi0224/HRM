@@ -4,6 +4,7 @@ import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { BarChart2, Users, TrendingUp, DollarSign } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface HeadcountData {
   total: number
   by_role: Array<{ role: string; count: number }>
@@ -17,10 +18,10 @@ interface ExpenseRow {
 
 const ROLE_LABELS: Record<string, string> = {
   employee: '社員', supervisor: '上司', manager: '管理職',
-  hr: '人事', accounting: '経理', customer: '顧客', admin: '管理者'
+  hr: '人事', labor: '労務', accounting: '経理', customer: '顧客', admin: '管理者'
 }
 
-const BAR_COLORS = ['bg-indigo-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-red-500', 'bg-purple-500', 'bg-pink-500']
+const BAR_COLORS = ['bg-blue-500', 'bg-sky-500', 'bg-green-500', 'bg-yellow-500', 'bg-red-500', 'bg-purple-500', 'bg-pink-500']
 
 export default function AnalyticsPage() {
   const user = useAuthStore((s) => s.user)
@@ -52,7 +53,7 @@ export default function AnalyticsPage() {
 
   if (!isHR) {
     return (
-      <div className="p-6 flex items-center justify-center min-h-96">
+      <div className="flex items-center justify-center min-h-96">
         <div className="text-center text-gray-400">
           <BarChart2 size={48} className="mx-auto mb-3 opacity-30" />
           <p>分析ダッシュボードは人事担当者以上が利用できます</p>
@@ -72,20 +73,18 @@ export default function AnalyticsPage() {
     : 0
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <div className="flex items-center gap-3 mb-6">
-        <BarChart2 className="text-indigo-600" size={28} />
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">分析ダッシュボード</h1>
-          <p className="text-sm text-gray-500">勤怠・人員・経費のKPI分析</p>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        icon={BarChart2}
+        title="分析ダッシュボード"
+        description="勤怠・人員・経費のKPI分析"
+      />
 
       {/* KPI カード */}
       <div className="grid grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl border shadow-sm p-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-50 rounded-lg"><Users className="text-indigo-600" size={20} /></div>
+            <div className="p-2 bg-blue-50 rounded-lg"><Users className="text-blue-600" size={20} /></div>
             <div>
               <p className="text-2xl font-bold text-gray-800">{headcount?.total ?? '-'}</p>
               <p className="text-xs text-gray-500">総社員数</p>
@@ -151,14 +150,16 @@ export default function AnalyticsPage() {
         {/* 月別出勤トレンド */}
         <div className="bg-white rounded-xl border shadow-sm p-5">
           <h2 className="font-semibold text-gray-700 mb-4">月別出勤記録数トレンド</h2>
-          <div className="flex items-end gap-2 h-40">
+          <div className="flex items-end gap-2 h-60">
             {trend.map((row, i) => {
               const pct = (row.total_records / Math.max(...trend.map((t) => t.total_records), 1)) * 100
               return (
-                <div key={row.month} className="flex-1 flex flex-col items-center gap-1">
-                  <span className="text-xs text-gray-500">{row.total_records}</span>
-                  <div className="w-full bg-indigo-200 rounded-t" style={{ height: `${pct}%`, minHeight: '4px' }} />
-                  <span className="text-xs text-gray-400">{row.month?.slice(5)}</span>
+                <div key={row.month} className="flex-1 h-full flex flex-col items-center gap-1">
+                  <span className="text-xs text-gray-500 tabular-nums">{row.total_records}</span>
+                  <div className="flex-1 w-full flex items-end">
+                    <div className="w-full bg-blue-400 rounded-t" style={{ height: `${pct}%`, minHeight: '4px' }} />
+                  </div>
+                  <span className="text-xs text-gray-400">{Number(row.month?.slice(5))}月</span>
                 </div>
               )
             })}
@@ -173,10 +174,14 @@ export default function AnalyticsPage() {
           {Object.entries(expenseByMonth).map(([month, total]) => {
             const pct = (total / maxExpense) * 100
             return (
-              <div key={month} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-xs text-gray-500">¥{(total / 10000).toFixed(0)}万</span>
-                <div className="w-full bg-green-300 rounded-t" style={{ height: `${pct}%`, minHeight: '4px' }} />
-                <span className="text-xs text-gray-400">{month?.slice(5)}</span>
+              <div key={month} className="flex-1 h-full flex flex-col items-center gap-1">
+                <span className="text-xs text-gray-500 tabular-nums">
+                  {total >= 10000 ? `¥${(total / 10000).toFixed(1)}万` : `¥${total.toLocaleString()}`}
+                </span>
+                <div className="flex-1 w-full flex items-end">
+                  <div className="w-full bg-green-400 rounded-t" style={{ height: `${pct}%`, minHeight: '4px' }} />
+                </div>
+                <span className="text-xs text-gray-400">{Number(month?.slice(5))}月</span>
               </div>
             )
           })}

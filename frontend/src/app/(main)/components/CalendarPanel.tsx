@@ -230,7 +230,7 @@ export default function CalendarPanel() {
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 mb-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-2">
           <Calendar className="text-blue-600" size={22} />
           <h2 className="text-lg font-bold text-gray-800">カレンダー</h2>

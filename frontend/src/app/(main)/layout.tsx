@@ -10,12 +10,19 @@ import api from '@/lib/api'
 import InitialPasswordChangeModal from '@/components/InitialPasswordChangeModal'
 import { localMonth } from '@/lib/date'
 
+/**
+ * 画面いっぱいを使うアプリ型の画面（チャット・プロジェクト・記事エディタ）。
+ * 余白を付けず、画面の高さちょうどに収める。それ以外の画面は共通の余白と最大幅で揃える。
+ */
+const FULL_BLEED = ['/chat', '/project', '/intra/new']
+
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const { user, setUser } = useAuthStore()
   const router      = useRouter()
   const pathname    = usePathname()
   const queryClient = useQueryClient()
   const [menuOpen, setMenuOpen] = useState(false)
+  const fullBleed = FULL_BLEED.some((p) => pathname === p || pathname?.startsWith(p + '/'))
 
   // 画面を移動したらスマホ用メニューを閉じる
   useEffect(() => { setMenuOpen(false) }, [pathname])
@@ -83,7 +90,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         </div>
       )}
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className={fullBleed ? 'flex-1 min-w-0 flex flex-col h-[100dvh] sticky top-0' : 'flex-1 min-w-0 flex flex-col'}>
         <header className="md:hidden sticky top-0 z-30 flex items-center gap-3 bg-gray-900 text-white px-4 py-3">
           <button onClick={() => setMenuOpen(true)} aria-label="メニューを開く">
             <Menu size={22} />
@@ -93,9 +100,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             <Clock size={14} /> 打刻
           </Link>
         </header>
-        <main className="flex-1 p-4 md:p-6 overflow-auto">
-          <Suspense fallback={null}>{children}</Suspense>
-        </main>
+        {fullBleed ? (
+          <main className="flex-1 min-h-0 overflow-hidden">
+            <Suspense fallback={null}>{children}</Suspense>
+          </main>
+        ) : (
+          <main className="flex-1 px-4 py-5 md:px-8 md:py-7">
+            <div className="mx-auto w-full max-w-[1400px]">
+              <Suspense fallback={null}>{children}</Suspense>
+            </div>
+          </main>
+        )}
       </div>
 
       {/* 初回ログイン（初期パスワードのまま）の場合は、変更するまで操作できない */}

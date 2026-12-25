@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { ClipboardList, Calendar, CheckCircle2, Clock, AlertCircle } from 'lucide-react'
 import { localDate } from '@/lib/date'
 
+import PageHeader from '@/components/PageHeader'
 interface StressCheckPeriod {
   id: string
   title: string
@@ -71,10 +72,11 @@ export default function StressCheckPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-6">
-        <ClipboardList size={24} className="text-blue-600" />
-        <h1 className="text-2xl font-bold text-gray-800">ストレスチェック</h1>
-      </div>
+      <PageHeader
+        icon={ClipboardList}
+        title="ストレスチェック"
+        description="年 1 回のストレスチェックに回答し、結果を確認します"
+      />
 
       {isLoading ? (
         <p className="text-gray-500">読み込み中...</p>

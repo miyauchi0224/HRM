@@ -9,6 +9,7 @@ import { SuggestionChips } from '@/components/form/SuggestInput'
 import { localDate } from '@/lib/date'
 import HelpTip from '@/components/HelpTip'
 
+import PageHeader from '@/components/PageHeader'
 interface AccountItem { id: string; code: string; name: string; category: string }
 
 interface AttachmentItem {
@@ -48,6 +49,10 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`
 }
 
+/** 申請履歴の列幅（見出しと各行で共通） */
+const EXPENSE_COLS =
+  'flex-1 min-w-0 grid grid-cols-2 md:grid-cols-[7rem_8rem_6.5rem_minmax(0,1fr)_5rem] gap-x-4 gap-y-1 items-center'
+
 export default function ExpensePage() {
   const user         = useAuthStore((s) => s.user)
   const isAccounting = ACCOUNTING_ROLES.includes(user?.role ?? '')
@@ -60,10 +65,13 @@ export default function ExpensePage() {
   const attachRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const qc = useQueryClient()
 
-  const { data: requests = [], isLoading } = useQuery<ExpenseRequest[]>({
+  const { data: rawRequests = [], isLoading } = useQuery<ExpenseRequest[]>({
     queryKey: ['expense-requests'],
     queryFn: () => api.get('/api/v1/expense/requests/').then((r) => r.data.results ?? r.data),
   })
+  // 新しい日付が上に来るように並べる（同じ日なら申請が新しい順）
+  const requests = [...rawRequests].sort((a, b) =>
+    b.expense_date.localeCompare(a.expense_date) || (b.created_at ?? '').localeCompare(a.created_at ?? ''))
 
   const cancelMut = useMutation({
     mutationFn: (id: string) => api.patch(`/api/v1/expense/requests/${id}/`, { status: 'cancelled' }),
@@ -137,50 +145,55 @@ export default function ExpensePage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Receipt size={22} /> 経費申請
-        </h1>
-        <button
-          onClick={() => setShowNew(true)}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
-        >
-          <Plus size={16} /> 申請する
-        </button>
-      </div>
+      <PageHeader
+        icon={Receipt}
+        title="経費申請"
+        description="交通費や立替経費を申請し、領収書を添付できます"
+        actions={
+          <>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {/* 一括登録（経理・人事・管理者のみ）。よく使う「申請する」を一番右に置く */}
+              {isAccounting && (
+                <>
+                  <button
+                    onClick={downloadTemplate}
+                    data-tip="一括登録用の CSV テンプレートをダウンロードします"
+                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50"
+                  >
+                    <Download size={15} /> テンプレート
+                  </button>
+                  <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                    uploading
+                      ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
+                      : 'border-blue-300 text-blue-600 hover:bg-blue-50 cursor-pointer'
+                  }`}>
+                    <Upload size={15} />
+                    {uploading ? 'アップロード中...' : 'CSV一括登録'}
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept=".csv"
+                      className="hidden"
+                      disabled={uploading}
+                      onChange={uploadCsv}
+                    />
+                  </label>
+                </>
+              )}
+              <button
+                onClick={() => setShowNew(true)}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
+              >
+                <Plus size={16} /> 申請する
+              </button>
+            </div>
+          </>
+        }
+      />
 
-      {/* 一括登録セクション（経理・人事・管理者のみ）*/}
-      {isAccounting && (
-        <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-          <h2 className="font-semibold text-gray-700 mb-3 flex items-center gap-2">
-            <Upload size={16} /> 経費申請 一括登録
-          </h2>
-          <div className="flex flex-wrap gap-3 items-center">
-            <button
-              onClick={downloadTemplate}
-              className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50"
-            >
-              <Download size={15} /> テンプレートCSVダウンロード
-            </button>
-            <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-              uploading
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-blue-600 hover:bg-blue-700 text-white'
-            }`}>
-              <Upload size={15} />
-              {uploading ? 'アップロード中...' : 'CSVをアップロード'}
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".csv"
-                className="hidden"
-                disabled={uploading}
-                onChange={uploadCsv}
-              />
-            </label>
-          </div>
-          {uploadResult && (
-            <div className="mt-4 p-4 bg-gray-50 rounded-lg text-sm">
+      {/* 一括登録の結果 */}
+      {isAccounting && uploadResult && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4 mb-6 text-sm">
               <p className="font-medium text-gray-800 mb-1">
                 登録: {uploadResult.created}件
                 {uploadResult.errors > 0 && (
@@ -196,8 +209,6 @@ export default function ExpensePage() {
                   ))}
                 </ul>
               )}
-            </div>
-          )}
         </div>
       )}
 
@@ -223,27 +234,34 @@ export default function ExpensePage() {
         ) : requests.length === 0 ? (
           <p className="text-center text-gray-400 text-sm py-10">申請履歴がありません</p>
         ) : (
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-gray-100">
+            {/* 列見出し（各行と同じ列幅） */}
+            <div className="hidden md:flex items-center gap-4 px-5 py-2.5 bg-gray-50 text-xs font-medium text-gray-500">
+              <div className={EXPENSE_COLS}>
+                <span>日付</span><span>勘定科目</span><span className="text-right">金額</span><span>内容</span><span>状態</span>
+              </div>
+              <span className="w-40 shrink-0" />
+            </div>
             {requests.map((req) => {
               const st = STATUS_CONFIG[req.status]
               const isExpanded = expandedId === req.id
               return (
                 <div key={req.id}>
                   {/* メイン行 */}
-                  <div className="flex items-center gap-2 px-5 py-3 hover:bg-gray-50">
-                    <div className="flex-1 grid grid-cols-5 gap-2 text-sm">
-                      <span className="text-gray-600">{req.expense_date}</span>
-                      <span className="text-gray-700">{req.account_item_name || '—'}</span>
-                      <span className="font-medium text-gray-800">¥{req.amount.toLocaleString()}</span>
-                      <span className="text-gray-500 truncate">{req.description || '—'}</span>
+                  <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2 px-5 py-3 hover:bg-gray-50">
+                    <div className={`${EXPENSE_COLS} text-sm`}>
+                      <span className="text-gray-600 tabular-nums">{req.expense_date}</span>
+                      <span className="text-gray-700 truncate">{req.account_item_name || '—'}</span>
+                      <span className="font-medium text-gray-800 md:text-right tabular-nums">¥{req.amount.toLocaleString()}</span>
+                      <span className="text-gray-500 truncate" title={req.description || undefined}>{req.description || '—'}</span>
                       <span>
                         <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${st.color}`}>
                           {st.label}
                         </span>
                       </span>
                     </div>
-                    {/* 添付ファイルボタン */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    {/* 添付・取消（幅を固定して、行ごとに列がずれないようにする） */}
+                    <div className="flex items-center justify-end gap-2 md:w-40 shrink-0 ml-auto">
                       {req.attachments?.length > 0 && (
                         <button
                           onClick={() => setExpandedId(isExpanded ? null : req.id)}

@@ -94,7 +94,7 @@ export default function ComplianceChecklist() {
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 mb-8">
       {/* ヘッダー */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h2 className="text-lg font-bold text-gray-800">コンプライアンスチェックリスト</h2>
           <p className="text-sm text-gray-500 mt-1">労働管理・安全衛生チェック</p>

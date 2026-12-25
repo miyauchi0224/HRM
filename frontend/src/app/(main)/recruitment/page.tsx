@@ -7,6 +7,7 @@ import { UserPlus, Briefcase, ChevronDown, ChevronUp, Plus, CalendarDays, MapPin
 import { SuggestInput } from '@/components/form/SuggestInput'
 import { useOrgVocabulary } from '@/lib/employees'
 
+import PageHeader from '@/components/PageHeader'
 interface JobPosting {
   id: string
   title: string
@@ -73,10 +74,10 @@ function JobDetailAccordion({ job }: { job: JobPosting }) {
     <div className="border rounded-xl overflow-hidden mb-4">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-indigo-50 hover:bg-indigo-100 transition-colors"
+        className="w-full flex items-center justify-between px-4 py-3 bg-blue-50 hover:bg-blue-100 transition-colors"
       >
-        <span className="text-sm font-semibold text-indigo-700">求人詳細情報</span>
-        {open ? <ChevronUp size={16} className="text-indigo-600" /> : <ChevronDown size={16} className="text-indigo-600" />}
+        <span className="text-sm font-semibold text-blue-700">求人詳細情報</span>
+        {open ? <ChevronUp size={16} className="text-blue-600" /> : <ChevronDown size={16} className="text-blue-600" />}
       </button>
 
       {open && (
@@ -249,22 +250,22 @@ export default function RecruitmentPage() {
   })
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <UserPlus className="text-indigo-600" size={28} />
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">採用管理</h1>
-            <p className="text-sm text-gray-500">求人・応募者の管理</p>
-          </div>
-        </div>
-        <button
-          onClick={() => setShowNewJob(true)}
-          className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 text-sm"
-        >
-          <Plus size={16} /> 求人作成
-        </button>
-      </div>
+    <div>
+      <PageHeader
+        icon={UserPlus}
+        title="採用管理"
+        description="求人・応募者の管理"
+        actions={
+          <>
+            <button
+              onClick={() => setShowNewJob(true)}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
+            >
+              <Plus size={16} /> 求人作成
+            </button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
@@ -294,7 +295,7 @@ export default function RecruitmentPage() {
                   key={job.id}
                   onClick={() => setSelectedJob(job)}
                   className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors ${
-                    selectedJob?.id === job.id ? 'bg-indigo-50 border-l-4 border-indigo-500' : ''
+                    selectedJob?.id === job.id ? 'bg-blue-50 border-l-4 border-blue-500' : ''
                   }`}
                 >
                   <div className="flex justify-between items-start">
@@ -465,7 +466,7 @@ export default function RecruitmentPage() {
               <button
                 onClick={() => createJobMut.mutate(jobForm)}
                 disabled={!jobForm.title || !jobForm.description || !jobForm.requirements || createJobMut.isPending}
-                className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
+                className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {createJobMut.isPending ? '作成中...' : '作成'}
               </button>

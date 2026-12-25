@@ -8,6 +8,7 @@ import { SuggestInput, SuggestionItem } from '@/components/form/SuggestInput'
 import { SKILL_PRESETS, SkillPreset, DEFAULT_SKILL_LEVELS, findSkillPreset } from '@/lib/skillCatalog'
 import HelpTip from '@/components/HelpTip'
 
+import PageHeader from '@/components/PageHeader'
 interface Skill {
   id: string
   skill_name: string
@@ -86,15 +87,19 @@ export default function SkillsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Award size={22} /> 取得資格登録
-        </h1>
-        <button onClick={() => setShowNew(true)}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-          <Plus size={16} /> 追加
-        </button>
-      </div>
+      <PageHeader
+        icon={Award}
+        title="取得資格登録"
+        description="自分のスキルや資格を登録し、有効期限を管理します"
+        actions={
+          <>
+            <button onClick={() => setShowNew(true)}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+              <Plus size={16} /> 追加
+            </button>
+          </>
+        }
+      />
 
       {/* 期限アラート */}
       {expiringSoon.length > 0 && (

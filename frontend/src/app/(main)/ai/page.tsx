@@ -4,6 +4,7 @@ import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Bot, MessageSquare, Target, FileText, Receipt, Send, Loader2, Newspaper, Briefcase } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 type Tab = 'hr-chat' | 'mbo-goal' | 'daily-report' | 'receipt' | 'intra-article' | 'job-posting'
 
 export default function AIAssistantPage() {
@@ -21,14 +22,12 @@ export default function AIAssistantPage() {
   ]
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex items-center gap-3 mb-6">
-        <Bot className="text-indigo-600" size={28} />
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">AIアシスタント</h1>
-          <p className="text-sm text-gray-500">Claude AIが人事業務をサポートします</p>
-        </div>
-      </div>
+    <div className="max-w-4xl">
+      <PageHeader
+        icon={Bot}
+        title="AIアシスタント"
+        description="Claude AIが人事業務をサポートします"
+      />
 
       <div className="flex flex-wrap gap-1 mb-6 border-b border-gray-200">
         {tabs.map(({ key, label, icon: Icon }) => (
@@ -37,7 +36,7 @@ export default function AIAssistantPage() {
             onClick={() => setActiveTab(key)}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
               activeTab === key
-                ? 'bg-white border border-b-white border-gray-200 text-indigo-600 -mb-px'
+                ? 'bg-white border border-b-white border-gray-200 text-blue-600 -mb-px'
                 : 'text-gray-500 hover:text-gray-700'
             }`}
           >
@@ -85,14 +84,14 @@ function HRChatPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
-        <p className="text-sm text-indigo-700 font-medium mb-2">質問例</p>
+      <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
+        <p className="text-sm text-blue-700 font-medium mb-2">質問例</p>
         <div className="flex flex-wrap gap-2">
           {examples.map((ex) => (
             <button
               key={ex}
               onClick={() => setQuestion(ex)}
-              className="text-xs bg-white border border-indigo-200 text-indigo-600 px-3 py-1.5 rounded-full hover:bg-indigo-50"
+              className="text-xs bg-white border border-blue-200 text-blue-600 px-3 py-1.5 rounded-full hover:bg-blue-50"
             >
               {ex}
             </button>
@@ -109,12 +108,12 @@ function HRChatPanel() {
             onKeyDown={(e) => { if (e.key === 'Enter' && e.metaKey) submit() }}
             placeholder="社員情報・勤怠・有給について自然言語で質問できます"
             rows={3}
-            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
           <button
             onClick={submit}
             disabled={loading || !question.trim()}
-            className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white px-4 py-2 rounded-lg text-sm font-medium self-end"
+            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white px-4 py-2 rounded-lg text-sm font-medium self-end"
           >
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
             送信
@@ -180,7 +179,7 @@ function MBOGoalPanel() {
         <button
           onClick={submit}
           disabled={loading || !role || !focusArea}
-          className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
+          className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Target size={16} />}
           目標を生成
@@ -234,7 +233,7 @@ function DailyReportPanel() {
         <button
           onClick={submit}
           disabled={loading || !bullets.trim()}
-          className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
+          className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
           日報を生成
@@ -284,7 +283,7 @@ function IntraArticlePanel() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="例: 2025年度 夏季休暇のご案内"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
         </div>
         <div>
@@ -294,13 +293,13 @@ function IntraArticlePanel() {
             onChange={(e) => setSummary(e.target.value)}
             placeholder={'・休暇期間: 8/13〜8/16\n・緊急連絡先の周知\n・業務引き継ぎについて'}
             rows={4}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
         </div>
         <button
           onClick={submit}
           disabled={loading || !title.trim()}
-          className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
+          className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Newspaper size={16} />}
           記事本文を生成
@@ -353,7 +352,7 @@ function JobPostingPanel() {
             value={jobTitle}
             onChange={(e) => setJobTitle(e.target.value)}
             placeholder="例: バックエンドエンジニア"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
         </div>
         <div>
@@ -362,7 +361,7 @@ function JobPostingPanel() {
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
             placeholder="例: 開発部 プラットフォームチーム"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
         </div>
         <div>
@@ -372,13 +371,13 @@ function JobPostingPanel() {
             onChange={(e) => setFocus(e.target.value)}
             placeholder={'例: Python/Django の実務経験、チームでのコード設計経験、コミュニケーション能力'}
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
         </div>
         <button
           onClick={submit}
           disabled={loading || !jobTitle.trim()}
-          className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
+          className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Briefcase size={16} />}
           求人票を生成
@@ -434,7 +433,7 @@ function ReceiptPanel() {
     <div className="space-y-4 max-w-2xl">
       <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
         <div
-          className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-indigo-400 transition-colors"
+          className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-blue-400 transition-colors"
           onClick={() => fileRef.current?.click()}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) onFile(f) }}
@@ -454,7 +453,7 @@ function ReceiptPanel() {
         <button
           onClick={submit}
           disabled={loading || !b64}
-          className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white py-2.5 rounded-lg text-sm font-medium"
+          className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white py-2.5 rounded-lg text-sm font-medium"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Receipt size={16} />}
           OCR解析

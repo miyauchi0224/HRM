@@ -5,6 +5,7 @@ import api from '@/lib/api'
 import { useParams, useRouter } from 'next/navigation'
 import { HeartPulse, CheckCircle2, Save, ChevronRight } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 // ===== 型定義 =====
 interface Question {
   order: number
@@ -179,15 +180,13 @@ export default function StressCheckFormPage() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto pb-32">
+    <div className="max-w-3xl pb-32">
       {/* ヘッダー */}
-      <div className="flex items-center gap-3 mb-2">
-        <HeartPulse className="w-7 h-7 text-rose-500" />
-        <h1 className="text-2xl font-bold text-gray-900">ストレスチェック</h1>
-      </div>
-      <p className="text-sm text-gray-500 mb-6">
-        各質問について、最もあてはまるものを選んでください。全57問必須です。
-      </p>
+      <PageHeader
+        icon={HeartPulse}
+        title="ストレスチェック"
+        description="各質問について、最もあてはまるものを選んでください。全57問必須です。"
+      />
 
       {/* プログレスバー */}
       <div className="bg-white border rounded-xl p-4 mb-6 shadow-sm">

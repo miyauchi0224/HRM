@@ -5,6 +5,7 @@ import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Building2, X, Phone, AlertCircle, Mail, Calendar, Briefcase, User } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface OrgNode {
   id: string
   full_name: string
@@ -70,31 +71,37 @@ export default function OrgChartPage() {
 
   if (isLoading) return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-        <Building2 size={22} /> 組織図
-      </h1>
+      <PageHeader
+        icon={Building2}
+        title="組織図"
+        description="部署と上司・部下の関係を図で確認できます"
+      />
       <p className="text-gray-400 text-sm">読み込み中...</p>
     </div>
   )
 
   return (
-    <div className="flex gap-5 h-[calc(100vh-96px)]">
+    <div className="flex gap-5 h-[calc(100vh-3.5rem)]">
       {/* 左: 組織図本体 */}
       <div className={`flex-1 overflow-y-auto transition-all ${selectedId ? 'min-w-0' : ''}`}>
-        <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
-          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <Building2 size={22} /> 組織図
-            {asOf && <span className="text-sm font-normal text-amber-700 bg-amber-50 px-2 py-0.5 rounded">{asOf} 時点</span>}
-          </h1>
-          {canAsOf && (
-            <label className="text-sm text-gray-600 flex items-center gap-2">
-              時点
-              <input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)}
-                     className="px-2 py-1 border border-gray-300 rounded-lg text-sm" />
-              {asOf && <button onClick={() => setAsOf('')} className="text-xs text-blue-600">現在に戻す</button>}
-            </label>
-          )}
-        </div>
+        <PageHeader
+          icon={Building2}
+          title="組織図"
+          description="部署と上司・部下の関係を図で確認できます"
+          badge={asOf && <span className="text-sm font-normal text-amber-700 bg-amber-50 px-2 py-0.5 rounded">{asOf} 時点</span>}
+          actions={
+            <>
+              {canAsOf && (
+                <label className="text-sm text-gray-600 flex items-center gap-2">
+                  時点
+                  <input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)}
+                         className="px-2 py-1 border border-gray-300 rounded-lg text-sm" />
+                  {asOf && <button onClick={() => setAsOf('')} className="text-xs text-blue-600">現在に戻す</button>}
+                </label>
+              )}
+            </>
+          }
+        />
 
         {nodes.length === 0 ? (
           <div className="bg-white rounded-xl border border-dashed border-gray-300 p-12 text-center">

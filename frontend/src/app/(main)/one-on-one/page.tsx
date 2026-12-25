@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { Bot, CheckSquare, Lock, MessagesSquare, Plus, Square, Trash2 } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface ActionItem { text: string; owner: 'manager' | 'member'; done: boolean }
 
 interface Meeting {
@@ -49,15 +50,19 @@ export default function OneOnOnePage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <MessagesSquare size={22} /> 1on1
-        </h1>
-        <button onClick={() => setShowNew(true)}
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-          <Plus size={16} /> 1on1 を登録
-        </button>
-      </div>
+      <PageHeader
+        icon={MessagesSquare}
+        title="1on1"
+        description="上司と部下の 1 対 1 の面談の予定と記録を残します"
+        actions={
+          <>
+            <button onClick={() => setShowNew(true)}
+                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+              <Plus size={16} /> 1on1 を登録
+            </button>
+          </>
+        }
+      />
 
       <div className="grid md:grid-cols-[300px_1fr] gap-6">
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden self-start">
@@ -214,28 +219,28 @@ function MeetingDetail({ meeting, onSaved }: { meeting: Meeting; onSaved: () => 
       </div>
 
       {(summary || suggestion) && (
-        <div className="rounded-lg bg-indigo-50 border border-indigo-100 p-4 text-sm space-y-3">
+        <div className="rounded-lg bg-blue-50 border border-blue-100 p-4 text-sm space-y-3">
           {summary && (
             <div>
-              <p className="font-medium text-indigo-800 mb-1 flex items-center gap-1"><Bot size={14} /> AI 要約</p>
+              <p className="font-medium text-blue-800 mb-1 flex items-center gap-1"><Bot size={14} /> AI 要約</p>
               <p className="text-gray-700 whitespace-pre-wrap">{summary}</p>
             </div>
           )}
           {suggestion && suggestion.action_items.length > 0 && (
             <div>
-              <p className="font-medium text-indigo-800 mb-1">アクションアイテムの候補</p>
+              <p className="font-medium text-blue-800 mb-1">アクションアイテムの候補</p>
               <ul className="list-disc pl-5 text-gray-700">
                 {suggestion.action_items.map((a, i) => <li key={i}>{a.text}（{a.owner === 'manager' ? '上司' : '部下'}）</li>)}
               </ul>
               <button onClick={() => { setItems([...items, ...suggestion.action_items]); setSuggestion({ ...suggestion, action_items: [] }) }}
-                      className="mt-2 text-xs px-3 py-1 rounded-lg bg-indigo-600 text-white">
+                      className="mt-2 text-xs px-3 py-1 rounded-lg bg-blue-600 text-white">
                 アクションアイテムに追加
               </button>
             </div>
           )}
           {suggestion && suggestion.next_agenda.length > 0 && (
             <div>
-              <p className="font-medium text-indigo-800 mb-1">次回のアジェンダ案</p>
+              <p className="font-medium text-blue-800 mb-1">次回のアジェンダ案</p>
               <ul className="list-disc pl-5 text-gray-700">
                 {suggestion.next_agenda.map((a, i) => <li key={i}>{a}</li>)}
               </ul>
@@ -246,7 +251,7 @@ function MeetingDetail({ meeting, onSaved }: { meeting: Meeting; onSaved: () => 
 
       <div className="flex gap-3 justify-end">
         <button onClick={() => ai.mutate()} disabled={ai.isPending}
-                className="flex items-center gap-1.5 px-4 py-2 border border-indigo-300 text-indigo-700 rounded-lg text-sm hover:bg-indigo-50 disabled:opacity-50">
+                className="flex items-center gap-1.5 px-4 py-2 border border-blue-300 text-blue-700 rounded-lg text-sm hover:bg-blue-50 disabled:opacity-50">
           <Bot size={15} /> {ai.isPending ? '要約中...' : 'AI で要約'}
         </button>
         <button onClick={() => save.mutate()} disabled={save.isPending}

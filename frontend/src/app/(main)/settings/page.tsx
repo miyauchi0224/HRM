@@ -9,6 +9,7 @@ import {
   Bot, User, Mail, Shield, Lock, Phone, MapPin, Plus, Pencil, Trash2, X, Save,
 } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 type AIProvider = 'anthropic' | 'openai'
 
 // ===== 型定義 =====
@@ -68,19 +69,17 @@ export default function SettingsPage() {
   const qc   = useQueryClient()
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-4">
-      <div className="flex items-center gap-3 mb-6">
-        <Settings className="text-indigo-600" size={28} />
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">設定</h1>
-          <p className="text-sm text-gray-500">アカウント情報・プロフィール・AI機能の設定</p>
-        </div>
-      </div>
+    <div className="max-w-3xl space-y-4">
+      <PageHeader
+        icon={Settings}
+        title="設定"
+        description="アカウント情報・プロフィール・AI機能の設定"
+      />
 
       {/* ── アカウント情報（読み取り専用） ── */}
       <div className="bg-white rounded-xl border shadow-sm p-5">
         <h2 className="font-semibold text-gray-700 mb-4 flex items-center gap-2">
-          <User size={16} className="text-indigo-500" /> アカウント情報
+          <User size={16} className="text-blue-500" /> アカウント情報
         </h2>
         <div className="space-y-0">
           <InfoRow icon={<Mail size={14} />}   label="メールアドレス" value={user?.email ?? '—'} />
@@ -89,7 +88,7 @@ export default function SettingsPage() {
             icon={<Shield size={14} />}
             label="ロール"
             value={
-              <span className="bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full text-xs font-medium">
+              <span className="bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full text-xs font-medium">
                 {ROLE_LABEL[user?.role ?? ''] ?? user?.role ?? '—'}
               </span>
             }
@@ -190,12 +189,12 @@ function ProfileEditSection() {
     <div className="bg-white rounded-xl border shadow-sm p-5">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-semibold text-gray-700 flex items-center gap-2">
-          <User size={16} className="text-indigo-500" /> プロフィール編集
+          <User size={16} className="text-blue-500" /> プロフィール編集
         </h2>
         {!editing && (
           <button
             onClick={startEdit}
-            className="flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-800 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-colors"
           >
             <Pencil size={12} /> 編集
           </button>
@@ -260,7 +259,7 @@ function ProfileEditSection() {
             <button
               onClick={() => mut.mutate(form)}
               disabled={mut.isPending}
-              className="flex items-center gap-1.5 bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-40"
+              className="flex items-center gap-1.5 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-40"
             >
               <Save size={14} /> {mut.isPending ? '保存中...' : '保存'}
             </button>
@@ -342,12 +341,12 @@ function EmergencyContactsSection() {
     <div className="bg-white rounded-xl border shadow-sm p-5">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-semibold text-gray-700 flex items-center gap-2">
-          <Phone size={16} className="text-indigo-500" /> 緊急連絡先
+          <Phone size={16} className="text-blue-500" /> 緊急連絡先
         </h2>
         {!addOpen && (
           <button
             onClick={() => setAddOpen(true)}
-            className="flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-800 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-colors"
           >
             <Plus size={12} /> 追加
           </button>
@@ -380,7 +379,7 @@ function EmergencyContactsSection() {
                   <button
                     onClick={() => updateMut.mutate({ id: c.id, data: editForm })}
                     disabled={updateMut.isPending}
-                    className="flex items-center gap-1 bg-indigo-600 text-white px-3 py-1.5 rounded text-xs hover:bg-indigo-700 disabled:opacity-40"
+                    className="flex items-center gap-1 bg-blue-600 text-white px-3 py-1.5 rounded text-xs hover:bg-blue-700 disabled:opacity-40"
                   >
                     <Save size={12} /> 保存
                   </button>
@@ -404,7 +403,7 @@ function EmergencyContactsSection() {
                 <div className="flex gap-1">
                   <button
                     onClick={() => startEdit(c)}
-                    className="p-1.5 text-gray-400 hover:text-indigo-500 hover:bg-indigo-50 rounded transition-colors"
+                    className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded transition-colors"
                     title="編集"
                   >
                     <Pencil size={13} />
@@ -425,8 +424,8 @@ function EmergencyContactsSection() {
 
       {/* 新規追加フォーム */}
       {addOpen && (
-        <div className="border border-indigo-200 rounded-lg p-3 bg-indigo-50 space-y-2">
-          <p className="text-xs font-medium text-indigo-700 mb-1">新しい緊急連絡先</p>
+        <div className="border border-blue-200 rounded-lg p-3 bg-blue-50 space-y-2">
+          <p className="text-xs font-medium text-blue-700 mb-1">新しい緊急連絡先</p>
           <div className="grid grid-cols-2 gap-2">
             <Field label="氏名">
               <input className={inputCls} value={addForm.name} onChange={(e) => setAddForm((f) => ({ ...f, name: e.target.value }))} placeholder="山田 太郎" />
@@ -442,7 +441,7 @@ function EmergencyContactsSection() {
             <button
               onClick={() => addMut.mutate(addForm)}
               disabled={!addForm.name || !addForm.phone || addMut.isPending}
-              className="flex items-center gap-1 bg-indigo-600 text-white px-3 py-1.5 rounded text-xs hover:bg-indigo-700 disabled:opacity-40"
+              className="flex items-center gap-1 bg-blue-600 text-white px-3 py-1.5 rounded text-xs hover:bg-blue-700 disabled:opacity-40"
             >
               <Plus size={12} /> 追加
             </button>
@@ -491,7 +490,7 @@ function PasswordSection() {
   return (
     <div className="bg-white rounded-xl border shadow-sm p-5">
       <h2 className="font-semibold text-gray-700 mb-4 flex items-center gap-2">
-        <Lock size={16} className="text-indigo-500" /> パスワード変更
+        <Lock size={16} className="text-blue-500" /> パスワード変更
       </h2>
       <div className="space-y-3">
         {([
@@ -525,7 +524,7 @@ function PasswordSection() {
         <button
           onClick={submitPw}
           disabled={!pwForm.old_password || !pwForm.new_password || !pwForm.confirm || pwMut.isPending}
-          className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-40"
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-40"
         >
           {pwMut.isPending ? '変更中...' : 'パスワードを変更'}
         </button>
@@ -565,7 +564,7 @@ function AIKeySection() {
   return (
     <div className="bg-white rounded-xl border shadow-sm p-5">
       <div className="flex items-center gap-2 mb-1">
-        <Bot className="text-indigo-600" size={18} />
+        <Bot className="text-blue-600" size={18} />
         <h2 className="font-semibold text-gray-700">AI機能の設定</h2>
       </div>
       <p className="text-xs text-gray-500 mb-5">
@@ -579,10 +578,10 @@ function AIKeySection() {
           const selected = selectedProvider === p.key
           return (
             <button key={p.key} onClick={() => { setSelectedProvider(p.key); setApiKey(''); setShowKey(false) }}
-              className={`flex flex-col items-start p-4 rounded-xl border-2 transition-all text-left ${selected ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
+              className={`flex flex-col items-start p-4 rounded-xl border-2 transition-all text-left ${selected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
               <div className="flex items-center justify-between w-full mb-1">
                 <span className="text-lg">{p.icon}</span>
-                {selected && <span className="text-xs bg-indigo-500 text-white px-2 py-0.5 rounded-full">使用中</span>}
+                {selected && <span className="text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full">使用中</span>}
               </div>
               <p className="text-sm font-medium text-gray-800">{p.label}</p>
               {pHasKey
@@ -625,7 +624,7 @@ function AIKeySection() {
             <button
               onClick={() => saveMut.mutate({ provider: selectedProvider, key: apiKey })}
               disabled={!apiKey || saveMut.isPending}
-              className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-40"
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-40"
             >
               {saveMut.isPending ? '保存中...' : 'APIキーを保存'}
             </button>
@@ -669,4 +668,4 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 /** 共通インプットのスタイル */
-const inputCls = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white'
+const inputCls = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-white'

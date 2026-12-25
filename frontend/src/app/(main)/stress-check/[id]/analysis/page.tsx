@@ -6,6 +6,7 @@ import { useAuthStore } from '@/lib/store'
 import Link from 'next/link'
 import { BarChart2, HeartPulse, ArrowLeft, Users, AlertTriangle } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 // ===== 型定義 =====
 interface StressCheckPeriod {
   id: string
@@ -85,7 +86,7 @@ export default function StressCheckAnalysisPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="max-w-5xl">
       {/* 戻るリンク */}
       <Link
         href="/stress-check"
@@ -96,15 +97,11 @@ export default function StressCheckAnalysisPage() {
       </Link>
 
       {/* ページタイトル */}
-      <div className="flex items-center gap-3 mb-6">
-        <BarChart2 className="w-7 h-7 text-rose-500" />
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {period?.title ?? analysis?.period_title ?? '集団分析'}
-          </h1>
-          <p className="text-sm text-gray-500">集団分析レポート</p>
-        </div>
-      </div>
+      <PageHeader
+        icon={BarChart2}
+        title={period?.title ?? analysis?.period_title ?? '集団分析'}
+        description="集団分析レポート"
+      />
 
       {/* サマリーカード */}
       {analysis && (

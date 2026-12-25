@@ -19,6 +19,7 @@ import {
 import { localDate, localMonth } from '@/lib/date'
 import HelpTip from '@/components/HelpTip'
 
+import PageHeader from '@/components/PageHeader'
 type AttendanceStatus = 'not_started' | 'working' | 'break' | 'done'
 type Tab = 'clock' | 'export' | 'upload' | 'projects' | 'overtime36' | 'gantt'
 
@@ -87,6 +88,16 @@ export default function AttendancePage() {
     queryKey: ['attendance', yearMonth],
     queryFn: () => api.get(`/api/v1/attendance/?year_month=${yearMonth}`).then((r) => r.data.results ?? r.data),
   })
+  // 月の集計（出勤・退勤の両方がある日だけ数える。サーバー側の集計と同じ考え方）
+  const monthStats = records.reduce(
+    (acc, r) => {
+      if (r.clock_in && r.clock_out) acc.days += 1
+      acc.work += r.work_minutes ?? 0
+      acc.overtime += r.overtime_minutes ?? 0
+      return acc
+    },
+    { days: 0, work: 0, overtime: 0 },
+  )
 
   const { data: projects = [] } = useQuery<any[]>({
     queryKey: ['projects'],
@@ -205,7 +216,11 @@ export default function AttendancePage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">出退勤管理</h1>
+      <PageHeader
+        icon={Clock}
+        title="出退勤管理"
+        description="打刻、勤怠の確認・修正、作業時間の入力ができます"
+      />
 
       {/* タブ */}
       <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto" role="tablist">
@@ -229,7 +244,8 @@ export default function AttendancePage() {
       {/* === タブ: 打刻 === */}
       {activeTab === 'clock' && (
         <div>
-          <div className="bg-white rounded-xl border border-gray-200 p-6 max-w-md mb-6">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] mb-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
             <div className="flex items-center gap-2 mb-4">
               <Clock size={20} className="text-blue-500" />
               <span className="font-semibold text-gray-700">本日 {today}</span>
@@ -303,31 +319,52 @@ export default function AttendancePage() {
             </div>
           </div>
 
-          {/* 月切り替えナビ */}
-          <div className="flex items-center gap-3 mb-4">
-            <button
-              onClick={() => setYearMonth((ym) => addMonths(ym, -1))}
-              className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <span className="font-semibold text-gray-700 min-w-[80px] text-center">
-              {yearMonth.replace('-', '年')}月
-            </span>
-            <button
-              onClick={() => setYearMonth((ym) => addMonths(ym, 1))}
-              className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors"
-            >
-              <ChevronRight size={18} />
-            </button>
-            {yearMonth !== today.slice(0, 7) && (
-              <button
-                onClick={() => setYearMonth(today.slice(0, 7))}
-                className="text-xs text-blue-600 hover:underline"
-              >
-                今月に戻る
-              </button>
-            )}
+          {/* 今月のまとめ（打刻カードの右側） */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 flex flex-col">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h2 className="font-semibold text-gray-700">月の集計</h2>
+              <div className="flex items-center gap-1">
+                {yearMonth !== today.slice(0, 7) && (
+                  <button
+                    onClick={() => setYearMonth(today.slice(0, 7))}
+                    className="text-xs text-blue-600 hover:underline mr-2"
+                  >
+                    今月に戻る
+                  </button>
+                )}
+                <button
+                  onClick={() => setYearMonth((ym) => addMonths(ym, -1))}
+                  aria-label="前の月" data-tip="前の月"
+                  className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <span className="font-semibold text-gray-700 min-w-[88px] text-center tabular-nums">
+                  {yearMonth.replace('-', '年')}月
+                </span>
+                <button
+                  onClick={() => setYearMonth((ym) => addMonths(ym, 1))}
+                  aria-label="次の月" data-tip="次の月"
+                  className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3 flex-1">
+              {[
+                { label: '出勤日数', value: `${monthStats.days}日`, tip: '出勤と退勤の両方を打刻した日数' },
+                { label: '労働時間', value: fmtHM(monthStats.work), tip: '休憩を除いた労働時間の合計' },
+                { label: '残業時間', value: fmtHM(monthStats.overtime), tip: '1日8時間を超えた分と所定休日の労働（法定休日は含まない）',
+                  warn: monthStats.overtime >= 45 * 60 },
+              ].map((c) => (
+                <div key={c.label} className="rounded-lg bg-gray-50 px-4 py-3 flex flex-col justify-center" data-tip={c.tip}>
+                  <p className="text-xs text-gray-500 mb-1">{c.label}</p>
+                  <p className={`text-xl font-bold tabular-nums ${c.warn ? 'text-red-600' : 'text-gray-800'}`}>{c.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
           </div>
 
           {/* 勤怠一覧 */}
@@ -724,6 +761,12 @@ function ExportPanel() {
       </div>
     </div>
   )
+}
+
+/** 分 → 「12時間30分」 */
+function fmtHM(min: number) {
+  const h = Math.floor(min / 60), m = min % 60
+  return m ? `${h}時間${m}分` : `${h}時間`
 }
 
 // ===== アップロードパネル =====

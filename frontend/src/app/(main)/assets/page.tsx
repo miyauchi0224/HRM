@@ -8,6 +8,7 @@ import { EmployeePicker } from '@/components/form/EmployeePicker'
 import { SuggestInput, SuggestionItem } from '@/components/form/SuggestInput'
 import { nextSequenceNumbers } from '@/lib/textMatch'
 
+import PageHeader from '@/components/PageHeader'
 /** 登録済みの値（重複なし・多い順） */
 function distinct(values: (string | null | undefined)[]) {
   const m = new Map<string, number>()
@@ -107,33 +108,33 @@ export default function AssetsPage() {
   const totalValue = assets.reduce((s, a) => s + (a.purchase_price ?? 0), 0)
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <Package className="text-indigo-600" size={28} />
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">資産管理</h1>
-            <p className="text-sm text-gray-500">PC・スマホ・備品などの台帳管理</p>
-          </div>
-        </div>
-        {user?.role && ['hr', 'admin'].includes(user.role) && (
-          <div className="flex gap-2">
-            <button onClick={downloadTemplate} className="flex items-center gap-1 border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 text-sm">
-              <Download size={14} /> テンプレート
-            </button>
-            <button onClick={() => importRef.current?.click()} className="flex items-center gap-1 border border-indigo-300 text-indigo-700 px-3 py-2 rounded-lg hover:bg-indigo-50 text-sm">
-              <Upload size={14} /> CSV一括登録
-            </button>
-            <button
-              onClick={() => setShowNew(true)}
-              className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 text-sm"
-            >
-              <Plus size={16} /> 資産登録
-            </button>
-            <input ref={importRef} type="file" accept=".csv" className="hidden" onChange={handleImportCsv} />
-          </div>
-        )}
-      </div>
+    <div>
+      <PageHeader
+        icon={Package}
+        title="資産管理"
+        description="PC・スマホ・備品などの台帳管理"
+        actions={
+          <>
+            {user?.role && ['hr', 'admin'].includes(user.role) && (
+              <div className="flex gap-2">
+                <button onClick={downloadTemplate} className="flex items-center gap-1 border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 text-sm">
+                  <Download size={14} /> テンプレート
+                </button>
+                <button onClick={() => importRef.current?.click()} className="flex items-center gap-1 border border-blue-300 text-blue-700 px-3 py-2 rounded-lg hover:bg-blue-50 text-sm">
+                  <Upload size={14} /> CSV一括登録
+                </button>
+                <button
+                  onClick={() => setShowNew(true)}
+                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
+                >
+                  <Plus size={16} /> 資産登録
+                </button>
+                <input ref={importRef} type="file" accept=".csv" className="hidden" onChange={handleImportCsv} />
+              </div>
+            )}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-4 gap-4 mb-6">
         {[
@@ -246,7 +247,7 @@ export default function AssetsPage() {
               <button
                 onClick={() => createMut.mutate({ ...form, purchase_price: form.purchase_price || null })}
                 disabled={!form.asset_number || !form.name}
-                className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
+                className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
               >登録</button>
             </div>
           </div>
@@ -265,7 +266,7 @@ export default function AssetsPage() {
               <button
                 onClick={() => assignMut.mutate({ id: assignTarget.id, employee_id: empId })}
                 disabled={!empId}
-                className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
+                className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
               >貸出</button>
             </div>
           </div>

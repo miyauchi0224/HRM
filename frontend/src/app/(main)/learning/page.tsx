@@ -8,6 +8,7 @@ import {
   FileText, ClipboardList, AlertCircle
 } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface LearningCourse {
   id: string; title: string; description: string; course_type: string
   duration_minutes: number; is_required: boolean; status: string
@@ -85,22 +86,22 @@ export default function LearningPage() {
   })
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <BookOpen className="text-indigo-600" size={28} />
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">e-Learning / 研修</h1>
-            <p className="text-sm text-gray-500">社内研修・eラーニングの受講管理</p>
-          </div>
-        </div>
-        {isHR && (
-          <button onClick={() => setShowNew(true)}
-            className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 text-sm">
-            <Plus size={16} /> コース作成
-          </button>
-        )}
-      </div>
+    <div>
+      <PageHeader
+        icon={BookOpen}
+        title="e-Learning / 研修"
+        description="社内研修・eラーニングの受講管理"
+        actions={
+          <>
+            {isHR && (
+              <button onClick={() => setShowNew(true)}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+                <Plus size={16} /> コース作成
+              </button>
+            )}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-4 gap-4 mb-6">
         {[
@@ -120,7 +121,7 @@ export default function LearningPage() {
         {[{ key: 'all', label: 'すべて' }, { key: 'enrolled', label: '受講中' }, { key: 'completed', label: '修了' }].map((f) => (
           <button key={f.key} onClick={() => setFilterStatus(f.key as any)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              filterStatus === f.key ? 'bg-indigo-600 text-white' : 'bg-white border text-gray-600 hover:bg-gray-50'
+              filterStatus === f.key ? 'bg-blue-600 text-white' : 'bg-white border text-gray-600 hover:bg-gray-50'
             }`}>{f.label}</button>
         ))}
       </div>
@@ -159,7 +160,7 @@ export default function LearningPage() {
                       <span className="flex items-center gap-1"><Clock size={12} /> {course.duration_minutes}分</span>
                       <span>{course.enrollment_count}名受講</span>
                       {enrollment?.score != null && (
-                        <span className="text-indigo-600 font-medium">テスト: {enrollment.score}点</span>
+                        <span className="text-blue-600 font-medium">テスト: {enrollment.score}点</span>
                       )}
                     </div>
 
@@ -183,7 +184,7 @@ export default function LearningPage() {
                           <span>進捗</span><span>{enrollment.progress_pct}%</span>
                         </div>
                         <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${enrollment.progress_pct}%` }} />
+                          <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${enrollment.progress_pct}%` }} />
                         </div>
                       </div>
                     )}
@@ -192,14 +193,14 @@ export default function LearningPage() {
                   <div className="flex flex-col gap-2 shrink-0">
                     {!isEnrolled ? (
                       <button onClick={() => enrollMut.mutate(course.id)}
-                        className="text-sm bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+                        className="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2">
                         <Play size={14} /> 受講開始
                       </button>
                     ) : !isCompleted ? (
                       <div className="flex flex-col gap-2">
                         <div className="flex gap-2">
                           <button onClick={() => progressMut.mutate({ enrollmentId: enrollment!.id, pct: Math.min(100, (enrollment!.progress_pct ?? 0) + 25) })}
-                            className="text-sm bg-indigo-100 text-indigo-700 px-3 py-2 rounded-lg hover:bg-indigo-200">+25%</button>
+                            className="text-sm bg-blue-100 text-blue-700 px-3 py-2 rounded-lg hover:bg-blue-200">+25%</button>
                           <button onClick={() => progressMut.mutate({ enrollmentId: enrollment!.id, pct: 100 })}
                             className="text-sm bg-green-100 text-green-700 px-3 py-2 rounded-lg hover:bg-green-200">修了</button>
                         </div>
@@ -226,7 +227,7 @@ export default function LearningPage() {
                     )}
                     {isHR && (
                       <button onClick={() => setQuizCourseId(course.id)}
-                        className="text-xs text-gray-400 hover:text-indigo-600 flex items-center gap-1 justify-end mt-1">
+                        className="text-xs text-gray-400 hover:text-blue-600 flex items-center gap-1 justify-end mt-1">
                         <ClipboardList size={12} /> テスト管理
                       </button>
                     )}
@@ -304,7 +305,7 @@ function CourseCreateModal({ onClose, onCreated, isHR }: { onClose: () => void; 
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium text-gray-700">添付ファイル</span>
               <button onClick={() => fileRef.current?.click()}
-                className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800">
+                className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800">
                 <Paperclip size={12} /> ファイルを追加
               </button>
             </div>
@@ -328,7 +329,7 @@ function CourseCreateModal({ onClose, onCreated, isHR }: { onClose: () => void; 
         <div className="flex gap-3 mt-4">
           <button onClick={onClose} className="flex-1 border text-gray-700 py-2 rounded-lg text-sm">キャンセル</button>
           <button onClick={() => createMut.mutate()} disabled={!form.title || !form.description}
-            className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50">
+            className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50">
             作成・公開
           </button>
         </div>
@@ -400,7 +401,7 @@ function QuizModal({ courseId, isHR, onClose }: { courseId: string; isHR: boolea
             {[{ key: 'take', label: '受験' }, { key: 'manage', label: '問題管理' }].map((t) => (
               <button key={t.key} onClick={() => setTab(t.key as any)}
                 className={`px-5 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                  tab === t.key ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+                  tab === t.key ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}>{t.label}</button>
             ))}
           </div>
@@ -441,25 +442,25 @@ function QuizModal({ courseId, isHR, onClose }: { courseId: string; isHR: boolea
                   {quiz.questions.map((q, qi) => (
                     <div key={q.id} className="border rounded-xl p-4">
                       <p className="font-medium text-gray-800 mb-3">
-                        <span className="text-indigo-600 mr-2">Q{qi + 1}.</span>{q.question_text}
+                        <span className="text-blue-600 mr-2">Q{qi + 1}.</span>{q.question_text}
                       </p>
                       {q.question_type === 'choice' ? (
                         <div className="space-y-2">
                           {q.choices.map((c) => (
                             <label key={c.id} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                              answers[q.id]?.selected_choice === c.id ? 'bg-indigo-50 border-indigo-300' : 'hover:bg-gray-50'
+                              answers[q.id]?.selected_choice === c.id ? 'bg-blue-50 border-blue-300' : 'hover:bg-gray-50'
                             }`}>
                               <input type="radio" name={`q-${q.id}`} value={c.id}
                                 checked={answers[q.id]?.selected_choice === c.id}
                                 onChange={() => setAnswers({ ...answers, [q.id]: { selected_choice: c.id } })}
-                                className="text-indigo-600" />
+                                className="text-blue-600" />
                               <span className="text-sm text-gray-700">{c.choice_text}</span>
                             </label>
                           ))}
                         </div>
                       ) : (
                         <textarea
-                          className="w-full border rounded-lg px-3 py-2 text-sm resize-none h-24 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                          className="w-full border rounded-lg px-3 py-2 text-sm resize-none h-24 focus:outline-none focus:ring-2 focus:ring-blue-300"
                           placeholder="回答を入力してください..."
                           value={answers[q.id]?.free_text_answer ?? ''}
                           onChange={(e) => setAnswers({ ...answers, [q.id]: { free_text_answer: e.target.value } })}
@@ -490,7 +491,7 @@ function QuizModal({ courseId, isHR, onClose }: { courseId: string; isHR: boolea
                   </p>
                   <p className="text-sm text-gray-500">合格点: {quiz.pass_score}%</p>
                   <button onClick={() => { setAttempt(null); setSubmitted(false); setAnswers({}); setResult(null) }}
-                    className="mt-4 text-sm text-indigo-600 hover:underline">再受験する</button>
+                    className="mt-4 text-sm text-blue-600 hover:underline">再受験する</button>
                 </div>
               )}
             </div>
@@ -499,7 +500,7 @@ function QuizModal({ courseId, isHR, onClose }: { courseId: string; isHR: boolea
               <div className="flex justify-between items-center mb-4">
                 <p className="text-sm text-gray-600">問題数: {quiz.questions.length}問</p>
                 <button onClick={() => setShowAddQuestion(true)}
-                  className="flex items-center gap-1.5 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-indigo-700">
+                  className="flex items-center gap-1.5 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-700">
                   <Plus size={14} /> 問題を追加
                 </button>
               </div>
@@ -512,7 +513,7 @@ function QuizModal({ courseId, isHR, onClose }: { courseId: string; isHR: boolea
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">Q{i + 1}</span>
+                            <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">Q{i + 1}</span>
                             <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
                               {q.question_type === 'choice' ? '選択式' : '自由記述'}
                             </span>
@@ -615,7 +616,7 @@ function AddQuestionForm({ quizId, onAdded, onCancel }: { quizId: string; onAdde
       <div className="flex gap-2 mt-3">
         <button onClick={onCancel} className="flex-1 border text-gray-600 py-2 rounded-lg text-sm">キャンセル</button>
         <button onClick={() => addMut.mutate()} disabled={!questionText.trim()}
-          className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50">
+          className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50">
           追加
         </button>
       </div>

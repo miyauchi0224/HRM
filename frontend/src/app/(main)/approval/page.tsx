@@ -7,6 +7,7 @@ import { useAuthStore } from '@/lib/store'
 import { FileText, Plus, CheckCircle, XCircle, Clock, ChevronRight, Paperclip, Download, X, File, UserCheck } from 'lucide-react'
 import Link from 'next/link'
 
+import PageHeader from '@/components/PageHeader'
 interface ApprovalStep {
   id: string
   approver: string
@@ -180,30 +181,30 @@ export default function ApprovalPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <FileText className="text-indigo-600" size={28} />
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">電子稟議</h1>
-            <p className="text-sm text-gray-500">起案者 → 上司 → 部門長 → 財務 の承認フロー</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/approval/delegation"
-            className="flex items-center gap-1.5 border border-gray-300 text-gray-600 px-3 py-2 rounded-lg hover:bg-gray-50 text-sm"
-          >
-            <UserCheck size={16} /> 代理承認設定
-          </Link>
-          <button
-            onClick={openNew}
-            className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
-          >
-            <Plus size={18} /> 新規起案
-          </button>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        icon={FileText}
+        title="電子稟議"
+        description="起案者 → 上司 → 部門長 → 財務 の承認フロー"
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/approval/delegation"
+                className="flex items-center gap-1.5 border border-gray-300 text-gray-600 px-3 py-2 rounded-lg hover:bg-gray-50 text-sm"
+              >
+                <UserCheck size={16} /> 代理承認設定
+              </Link>
+              <button
+                onClick={openNew}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
+              >
+                <Plus size={16} /> 新規起案
+              </button>
+            </div>
+          </>
+        }
+      />
 
       {/* KPI */}
       <div className="grid grid-cols-3 gap-4 mb-6">
@@ -274,7 +275,7 @@ export default function ApprovalPage() {
                         {req.file_attachments?.length > 0 && (
                           <button
                             onClick={() => setExpandedId(isExpanded ? null : req.id)}
-                            className="mt-2 flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800"
+                            className="mt-2 flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
                           >
                             <Paperclip size={12} />
                             添付ファイル {req.file_attachments.length}件 {isExpanded ? '▲' : '▼'}
@@ -286,7 +287,7 @@ export default function ApprovalPage() {
                         <label className={`flex items-center gap-1 text-xs px-2 py-1.5 rounded border cursor-pointer transition-colors ${
                           attachUploading === req.id
                             ? 'border-gray-200 text-gray-400 cursor-not-allowed'
-                            : 'border-indigo-200 text-indigo-600 hover:bg-indigo-50'
+                            : 'border-blue-200 text-blue-600 hover:bg-blue-50'
                         }`}>
                           <Paperclip size={12} />
                           {attachUploading === req.id ? '...' : '添付'}
@@ -301,7 +302,7 @@ export default function ApprovalPage() {
                         {req.status === 'draft' && (
                           <button
                             onClick={() => submitMut.mutate(req.id)}
-                            className="text-xs bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg hover:bg-indigo-200"
+                            className="text-xs bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg hover:bg-blue-200"
                           >申請</button>
                         )}
                         {req.status === 'pending' && (
@@ -322,18 +323,18 @@ export default function ApprovalPage() {
 
                   {/* 添付ファイル展開エリア */}
                   {isExpanded && req.file_attachments?.length > 0 && (
-                    <div className="bg-indigo-50 px-8 py-3 border-t border-indigo-100">
-                      <p className="text-xs font-medium text-indigo-600 mb-2">添付ファイル</p>
+                    <div className="bg-blue-50 px-8 py-3 border-t border-blue-100">
+                      <p className="text-xs font-medium text-blue-600 mb-2">添付ファイル</p>
                       <div className="flex flex-wrap gap-3">
                         {req.file_attachments.map((att) => (
                           <div key={att.id}
-                            className="flex items-center gap-2 bg-white border border-indigo-100 rounded-lg px-3 py-2 text-xs">
-                            <File size={14} className="text-indigo-400 shrink-0" />
+                            className="flex items-center gap-2 bg-white border border-blue-100 rounded-lg px-3 py-2 text-xs">
+                            <File size={14} className="text-blue-400 shrink-0" />
                             <span className="text-gray-700 max-w-[160px] truncate">{att.file_name}</span>
                             <span className="text-gray-400">{formatFileSize(att.file_size)}</span>
                             <button
                               onClick={() => downloadAttachment(req.id, att.id, att.file_name)}
-                              className="text-indigo-500 hover:text-indigo-700 ml-1"
+                              className="text-blue-500 hover:text-blue-700 ml-1"
                               title="ダウンロード"
                             >
                               <Download size={13} />
@@ -410,7 +411,7 @@ export default function ApprovalPage() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">添付ファイル（見積書・資料など）</label>
                 <div
-                  className="border-2 border-dashed border-gray-300 rounded-lg p-3 cursor-pointer hover:border-indigo-400 transition-colors"
+                  className="border-2 border-dashed border-gray-300 rounded-lg p-3 cursor-pointer hover:border-blue-400 transition-colors"
                   onClick={() => newAttachRef.current?.click()}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
@@ -446,16 +447,16 @@ export default function ApprovalPage() {
 
               {/* 自動生成された承認ルート */}
               {defaultSteps.length > 0 && (
-                <div className="bg-indigo-50 rounded-lg p-3">
-                  <p className="text-xs font-medium text-indigo-700 mb-2">承認ルート（自動設定）</p>
+                <div className="bg-blue-50 rounded-lg p-3">
+                  <p className="text-xs font-medium text-blue-700 mb-2">承認ルート（自動設定）</p>
                   <div className="flex items-center gap-1 flex-wrap">
-                    <span className="text-xs bg-white border border-indigo-200 text-indigo-700 px-2 py-1 rounded-full">
+                    <span className="text-xs bg-white border border-blue-200 text-blue-700 px-2 py-1 rounded-full">
                       {user?.full_name}（起案者）
                     </span>
                     {defaultSteps.map((step) => (
                       <div key={step.employee_id} className="flex items-center gap-1">
-                        <ChevronRight size={14} className="text-indigo-300" />
-                        <span className="text-xs bg-white border border-indigo-200 text-indigo-700 px-2 py-1 rounded-full">
+                        <ChevronRight size={14} className="text-blue-300" />
+                        <span className="text-xs bg-white border border-blue-200 text-blue-700 px-2 py-1 rounded-full">
                           {STEP_ROLE_ICON[step.step_role]}: {step.name}
                         </span>
                       </div>
@@ -481,7 +482,7 @@ export default function ApprovalPage() {
                   approver_ids: defaultSteps.map((s) => s.employee_id),
                 })}
                 disabled={!form.title || !form.content}
-                className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
+                className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
               >下書き保存</button>
             </div>
           </div>

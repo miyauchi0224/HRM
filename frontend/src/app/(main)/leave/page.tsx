@@ -8,6 +8,7 @@ import { SuggestionChips, useInputHistory } from '@/components/form/SuggestInput
 import { localDate } from '@/lib/date'
 import HelpTip from '@/components/HelpTip'
 
+import PageHeader from '@/components/PageHeader'
 // ===== 型定義 =====
 interface LeaveBalance {
   id: string
@@ -95,10 +96,12 @@ export default function LeavePage() {
   })
 
   // 申請一覧
-  const { data: requests = [], isLoading } = useQuery<LeaveRequest[]>({
+  const { data: rawRequests = [], isLoading } = useQuery<LeaveRequest[]>({
     queryKey: ['leave-requests'],
     queryFn: () => api.get('/api/v1/leave/requests/').then((r) => r.data.results ?? r.data),
   })
+  // 休暇の日付が新しい順に並べる
+  const requests = [...rawRequests].sort((a, b) => b.start_date.localeCompare(a.start_date))
 
   // 年5日取得義務の状況・付与履歴
   const { data: obligation } = useQuery<Obligation>({
@@ -119,17 +122,21 @@ export default function LeavePage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <CalendarOff size={22} /> 休暇申請
-        </h1>
-        <button
-          onClick={() => setShowNew(true)}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-        >
-          <Plus size={16} /> 申請する
-        </button>
-      </div>
+      <PageHeader
+        icon={CalendarOff}
+        title="休暇申請"
+        description="有給や代休などの休暇を申請し、残り日数を確認できます"
+        actions={
+          <>
+            <button
+              onClick={() => setShowNew(true)}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            >
+              <Plus size={16} /> 申請する
+            </button>
+          </>
+        }
+      />
 
       {/* 有給残日数カード */}
       {currentBalance && (
@@ -165,7 +172,9 @@ export default function LeavePage() {
             <p className="text-gray-400 text-sm">申請履歴がありません</p>
           </div>
         ) : (
-          <table className="w-full text-sm">
+          // スマホでは横にスクロール（列を押しつぶして 1 文字ずつ折り返さないように）
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[720px] whitespace-nowrap">
             <thead>
               <tr className="text-gray-400 text-xs border-b border-gray-100">
                 <th className="text-left px-5 py-3 font-medium">種別</th>
@@ -216,6 +225,7 @@ export default function LeavePage() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

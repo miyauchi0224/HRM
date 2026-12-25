@@ -9,6 +9,7 @@ import {
   BarChart2, LayoutTemplate, Image,
 } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 // ===== 型定義 =====
 interface DocumentCategory {
   id: string
@@ -205,21 +206,24 @@ export default function DocumentsPage() {
   return (
     <div>
       {/* ヘッダー */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <FileText className="text-blue-600" size={28} />
-          ドキュメント管理
-        </h1>
-        {isHR && (
-          <button
-            onClick={() => setShowNewDoc(true)}
-            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-          >
-            <Plus size={16} />
-            新規ドキュメント
-          </button>
-        )}
-      </div>
+      <PageHeader
+        icon={FileText}
+        title="ドキュメント管理"
+        description="就業規則や各種書式などの社内文書を版ごとに管理します"
+        actions={
+          <>
+            {isHR && (
+              <button
+                onClick={() => setShowNewDoc(true)}
+                className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              >
+                <Plus size={16} />
+                新規ドキュメント
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* 新規ドキュメント作成フォーム */}
       {showNewDoc && (

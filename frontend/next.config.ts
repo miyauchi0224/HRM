@@ -40,6 +40,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // 開発時の「N」表示がサイドバーのログアウトに重ならないよう右下へ
+  devIndicators: { position: 'bottom-right' },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },

@@ -7,6 +7,7 @@ import { useAuthStore } from '@/lib/store'
 import { Target, Plus, ChevronDown, ChevronRight, Send, Star, CheckCircle, Pencil, Sparkles } from 'lucide-react'
 import { localMonth } from '@/lib/date'
 
+import PageHeader from '@/components/PageHeader'
 // ===== 型定義 =====
 interface MBOGoal {
   id: string
@@ -68,17 +69,21 @@ export default function MboPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Target size={22} /> MBO 目標管理
-        </h1>
-        <button
-          onClick={() => setShowNewGoal(true)}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-        >
-          <Plus size={16} /> 目標を追加
-        </button>
-      </div>
+      <PageHeader
+        icon={Target}
+        title="MBO 目標管理"
+        description="半期の目標を立て、毎月の進み具合を月報で報告します"
+        actions={
+          <>
+            <button
+              onClick={() => setShowNewGoal(true)}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            >
+              <Plus size={16} /> 目標を追加
+            </button>
+          </>
+        }
+      />
 
       {/* フィルター */}
       <div className="flex gap-3 mb-6">

@@ -5,6 +5,7 @@ import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { Star, Plus, Send } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface EvalPeriod { id: string; fiscal_year: number; period_type: string }
 interface EvalQuestion { id: string; category: string; text: string }
 interface Evaluation {
@@ -60,16 +61,12 @@ export default function EvaluationPage() {
   const submitted = evaluations.filter((e) => e.is_submitted)
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <Star className="text-indigo-600" size={28} />
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">360度評価</h1>
-            <p className="text-sm text-gray-500">上司・同僚・部下からの多面評価</p>
-          </div>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        icon={Star}
+        title="360度評価"
+        description="上司・同僚・部下からの多面評価"
+      />
 
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
@@ -103,7 +100,7 @@ export default function EvaluationPage() {
                     questions.forEach((q) => { if (!init[q.id]) init[q.id] = { score: 3, comment: '' } })
                     setScores(init)
                   }}
-                  className="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700"
+                  className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700"
                 >
                   評価入力
                 </button>
@@ -169,7 +166,7 @@ export default function EvaluationPage() {
               {questions.map((q) => (
                 <div key={q.id} className="bg-gray-50 rounded-lg p-4">
                   <p className="text-sm font-medium text-gray-700 mb-2">
-                    <span className="text-xs bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded mr-2">
+                    <span className="text-xs bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded mr-2">
                       {CATEGORY[q.category]}
                     </span>
                     {q.text}
@@ -181,8 +178,8 @@ export default function EvaluationPage() {
                         onClick={() => setScores((prev) => ({ ...prev, [q.id]: { ...prev[q.id], score: n } }))}
                         className={`w-9 h-9 rounded-lg text-sm font-bold transition-colors ${
                           scores[q.id]?.score === n
-                            ? 'bg-indigo-600 text-white'
-                            : 'bg-white border text-gray-600 hover:bg-indigo-50'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white border text-gray-600 hover:bg-blue-50'
                         }`}
                       >{n}</button>
                     ))}
@@ -200,11 +197,11 @@ export default function EvaluationPage() {
               <button onClick={() => setSelectedEval(null)} className="flex-1 border text-gray-700 py-2 rounded-lg text-sm">閉じる</button>
               <button
                 onClick={() => saveMut.mutate({ id: selectedEval.id, scores })}
-                className="flex-1 border border-indigo-600 text-indigo-600 py-2 rounded-lg text-sm hover:bg-indigo-50"
+                className="flex-1 border border-blue-600 text-blue-600 py-2 rounded-lg text-sm hover:bg-blue-50"
               >保存</button>
               <button
                 onClick={() => { saveMut.mutate({ id: selectedEval.id, scores }); submitMut.mutate(selectedEval.id) }}
-                className="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm hover:bg-indigo-700 flex items-center justify-center gap-2"
+                className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 flex items-center justify-center gap-2"
               ><Send size={14} /> 提出</button>
             </div>
           </div>

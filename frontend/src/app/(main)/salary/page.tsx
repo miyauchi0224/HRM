@@ -6,6 +6,7 @@ import api from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
 import { DollarSign, Download, FileText, Upload } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface Payslip {
   id: string
   year: number
@@ -143,9 +144,11 @@ export default function SalaryPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-        <DollarSign size={22} /> 給与明細
-      </h1>
+      <PageHeader
+        icon={DollarSign}
+        title="給与明細"
+        description="毎月の給与明細を確認し、PDF・Excel でダウンロードできます"
+      />
 
       {/* 一括登録セクション（経理・人事・管理者のみ）*/}
       {isAccounting && (

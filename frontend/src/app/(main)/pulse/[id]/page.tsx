@@ -1,11 +1,11 @@
 'use client'
 import { toast } from '@/lib/toast'
 import { useState } from 'react'
-import Link from 'next/link'
+import PageHeader from '@/components/PageHeader'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
-import { ArrowLeft, Lock } from 'lucide-react'
+import { BarChartHorizontal, Lock } from 'lucide-react'
 import type { PulseSurvey } from '../page'
 
 interface QuestionResult {
@@ -43,14 +43,17 @@ export default function PulseSurveyPage() {
 
   return (
     <div className="max-w-2xl">
-      <Link href="/pulse" className="text-sm text-gray-500 flex items-center gap-1 mb-4">
-        <ArrowLeft size={14} /> 一覧へ
-      </Link>
-      <h1 className="text-2xl font-bold text-gray-800">{survey.title}</h1>
-      <p className="text-sm text-gray-500 mt-1 mb-6 flex items-center gap-1">
-        {survey.is_anonymous && <Lock size={13} />}
-        {survey.start_date} 〜 {survey.end_date}・{survey.is_anonymous ? '匿名（回答者は記録されません）' : '記名'}
-      </p>
+      <PageHeader
+        back={{ href: '/pulse', label: 'パルスサーベイ一覧' }}
+        icon={BarChartHorizontal}
+        title={survey.title}
+        description={
+          <span className="flex items-center gap-1">
+            {survey.is_anonymous && <Lock size={13} />}
+            {survey.start_date} 〜 {survey.end_date}・{survey.is_anonymous ? '匿名（回答者は記録されません）' : '記名'}
+          </span>
+        }
+      />
       {view === 'results' ? <ResultsView id={id} survey={survey} /> : <AnswerForm survey={survey} />}
     </div>
   )

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/lib/store'
 import { CheckCircle2, Circle, ClipboardList, Plus } from 'lucide-react'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
 
+import PageHeader from '@/components/PageHeader'
 // ===== 型定義 =====
 interface TaskItem {
   id: string
@@ -456,17 +457,15 @@ export default function OnboardingPage() {
   return (
     <div>
       {/* ページヘッダー */}
-      <div className="flex items-center gap-3 mb-6">
-        <ClipboardList size={22} className="text-blue-600" />
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">オンボーディング管理</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {isHR
-              ? 'テンプレートの管理とオンボーディングのアサインを行います'
-              : '割り当てられたオンボーディングタスクを確認・完了マークできます'}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        icon={ClipboardList}
+        title="オンボーディング管理"
+        description={<>
+          {isHR
+            ? 'テンプレートの管理とオンボーディングのアサインを行います'
+            : '割り当てられたオンボーディングタスクを確認・完了マークできます'}
+        </>}
+      />
 
       {/* ロール別ビュー切り替え */}
       {isHR ? <HRView /> : <EmployeeView />}

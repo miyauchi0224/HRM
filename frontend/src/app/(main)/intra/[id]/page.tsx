@@ -93,7 +93,7 @@ export default function IntraDetailPage() {
   const isAuthor = article.author_name === user?.full_name
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-3xl">
       {/* 戻るボタン */}
       <button
         onClick={() => router.back()}

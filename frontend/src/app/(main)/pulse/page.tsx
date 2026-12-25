@@ -8,6 +8,7 @@ import { useAuthStore } from '@/lib/store'
 import { BarChartHorizontal, CheckCircle2, Plus, Send } from 'lucide-react'
 import { localDate } from '@/lib/date'
 
+import PageHeader from '@/components/PageHeader'
 export interface PulseQuestion { id: string; order: number; text: string; kind: 'scale5' | 'enps' | 'text'; is_required: boolean }
 export interface PulseSurvey {
   id: string
@@ -44,20 +45,21 @@ export default function PulsePage() {
 
   return (
     <div className="max-w-3xl">
-      <div className="flex items-center justify-between mb-2">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <BarChartHorizontal size={22} /> パルスサーベイ
-        </h1>
-        {isHR && (
-          <button onClick={() => setShowNew(true)}
-                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-            <Plus size={16} /> 作成
-          </button>
-        )}
-      </div>
-      <p className="text-sm text-gray-500 mb-6">
-        数分で答えられる短いアンケートです。匿名のサーベイでは、誰がどう答えたかは人事にも分かりません。
-      </p>
+      <PageHeader
+        icon={BarChartHorizontal}
+        title="パルスサーベイ"
+        description="数分で答えられる短いアンケートです。匿名のサーベイでは、誰がどう答えたかは人事にも分かりません。"
+        actions={
+          <>
+            {isHR && (
+              <button onClick={() => setShowNew(true)}
+                      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+                <Plus size={16} /> 作成
+              </button>
+            )}
+          </>
+        }
+      />
 
       {isLoading ? (
         <p className="text-gray-400 text-sm">読み込み中...</p>

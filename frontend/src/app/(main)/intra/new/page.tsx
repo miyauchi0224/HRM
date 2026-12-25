@@ -112,7 +112,7 @@ export default function IntraNewPage() {
   const canSave = title.trim().length > 0 && content.trim().length > 0
 
   return (
-    <div className="flex flex-col h-[calc(100vh-48px)] bg-gray-900 -m-6 p-6">
+    <div className="flex flex-col h-full bg-gray-900 p-4 md:p-6">
       {/* ヘッダー */}
       <div className="flex items-center justify-between mb-4 shrink-0">
         <div className="flex items-center gap-3">

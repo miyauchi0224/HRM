@@ -10,6 +10,7 @@ import {
   CheckCircle, Clock, XCircle, FileEdit, Tag
 } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 // ===== 型定義 =====
 interface Article {
   id: string
@@ -85,17 +86,21 @@ export default function IntraPage() {
   return (
     <div>
       {/* ヘッダー */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Newspaper size={22} /> イントラネット
-        </h1>
-        <Link
-          href="/intra/new"
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-        >
-          <Plus size={16} /> 記事を作成
-        </Link>
-      </div>
+      <PageHeader
+        icon={Newspaper}
+        title="イントラネット"
+        description="社内報やお知らせの記事を読む・書くことができます"
+        actions={
+          <>
+            <Link
+              href="/intra/new"
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            >
+              <Plus size={16} /> 記事を作成
+            </Link>
+          </>
+        }
+      />
 
       {/* 検索・フィルタ */}
       <div className="flex gap-3 mb-6 flex-wrap">

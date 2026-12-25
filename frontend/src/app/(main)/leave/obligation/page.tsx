@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { CalendarCheck } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface ObligationRow {
   employee_id: string
   full_name: string
@@ -40,13 +41,11 @@ export default function LeaveObligationPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-2">
-        <CalendarCheck size={22} className="text-blue-600" />
-        <h1 className="text-2xl font-bold text-gray-800">有給 年5日取得状況</h1>
-      </div>
-      <p className="text-sm text-gray-500 mb-6">
-        年10日以上付与された社員は、付与日から1年以内に5日以上の取得が必要です（労働基準法 第39条第7項）。
-      </p>
+      <PageHeader
+        icon={CalendarCheck}
+        title="有給 年5日取得状況"
+        description="年10日以上付与された社員は、付与日から1年以内に5日以上の取得が必要です（労働基準法 第39条第7項）。"
+      />
 
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[

@@ -60,7 +60,7 @@ export default function WebhookSection() {
   return (
     <div className="bg-white rounded-xl border shadow-sm p-5">
       <h2 className="font-semibold text-gray-700 mb-1 flex items-center gap-2">
-        <Webhook size={16} className="text-indigo-500" /> 通知の転送（Slack / Teams）
+        <Webhook size={16} className="text-blue-500" /> 通知の転送（Slack / Teams）
       </h2>
       <p className="text-xs text-gray-500 mb-4">
         あなた宛ての通知を、自分の Slack / Teams にも届けます。Slack は Incoming Webhook、
@@ -70,7 +70,7 @@ export default function WebhookSection() {
         <div className="flex gap-2">
           {[['slack', 'Slack'], ['teams', 'Teams']].map(([v, l]) => (
             <button key={v} onClick={() => setProvider(v)}
-                    className={`px-3 py-1.5 rounded-lg text-sm border ${provider === v ? 'bg-indigo-600 text-white border-indigo-600' : 'border-gray-300 text-gray-600'}`}>
+                    className={`px-3 py-1.5 rounded-lg text-sm border ${provider === v ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 text-gray-600'}`}>
               {l}
             </button>
           ))}
@@ -81,7 +81,7 @@ export default function WebhookSection() {
         {msg && <p className={`text-xs ${msg.ok ? 'text-green-600' : 'text-red-600'}`}>{msg.text}</p>}
         <div className="flex gap-2">
           <button onClick={() => save()} disabled={busy || !url}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white rounded-lg text-sm font-medium">
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg text-sm font-medium">
             保存
           </button>
           {saved && (

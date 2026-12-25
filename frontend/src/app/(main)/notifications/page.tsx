@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { Bell, CheckCheck } from 'lucide-react'
 
+import PageHeader from '@/components/PageHeader'
 interface Notification {
   id: string
   title: string
@@ -53,26 +54,25 @@ export default function NotificationsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Bell size={22} />
-          通知
-          {unread > 0 && (
-            <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-              {unread}
-            </span>
-          )}
-        </h1>
-        {unread > 0 && (
-          <button
-            onClick={() => readAllMut.mutate()}
-            disabled={readAllMut.isPending}
-            className="flex items-center gap-2 text-sm text-gray-500 hover:text-blue-600 transition-colors"
-          >
-            <CheckCheck size={16} /> すべて既読にする
-          </button>
-        )}
-      </div>
+      <PageHeader
+        icon={Bell}
+        title="通知"
+        description="承認依頼・差し戻し・お知らせなどの通知の一覧です"
+        badge={unread > 0 && <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{unread}</span>}
+        actions={
+          <>
+            {unread > 0 && (
+              <button
+                onClick={() => readAllMut.mutate()}
+                disabled={readAllMut.isPending}
+                className="flex items-center gap-2 text-sm text-gray-500 hover:text-blue-600 transition-colors"
+              >
+                <CheckCheck size={16} /> すべて既読にする
+              </button>
+            )}
+          </>
+        }
+      />
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         {isLoading ? (

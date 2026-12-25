@@ -6,6 +6,7 @@ import api from '@/lib/api'
 import { CheckSquare, Plus, X, Calendar, Pencil, BookOpen, GripVertical, Send, Sparkles, Loader2 } from 'lucide-react'
 import { localDate } from '@/lib/date'
 
+import PageHeader from '@/components/PageHeader'
 // ===== 型定義 =====
 type TodoStatus = 'not_started' | 'in_progress' | 'done'
 
@@ -84,17 +85,22 @@ export default function TodoPage() {
     <div className="space-y-8">
       {/* ===== 上部: カンバン ===== */}
       <section>
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <CheckSquare size={22} /> TODO／日報
-          </h1>
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-          >
-            <Plus size={16} /> TODO追加
-          </button>
-        </div>
+        <PageHeader
+          icon={CheckSquare}
+          title="TODO／日報"
+          description="やることの管理と、日報の作成ができます"
+          className="mb-4"
+          actions={
+            <>
+              <button
+                onClick={() => setShowForm(true)}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              >
+                <Plus size={16} /> TODO追加
+              </button>
+            </>
+          }
+        />
 
         {isLoading ? (
           <p className="text-gray-400 text-sm">読み込み中...</p>

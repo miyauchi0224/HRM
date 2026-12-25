@@ -11,6 +11,7 @@ import { SuggestInput, useInputHistory } from '@/components/form/SuggestInput'
 import { localDate } from '@/lib/date'
 import HelpTip from '@/components/HelpTip'
 
+import PageHeader from '@/components/PageHeader'
 interface Delegation {
   id: string
   delegator: string
@@ -47,20 +48,21 @@ export default function DelegationPage() {
 
   return (
     <div className="max-w-3xl">
-      <div className="flex items-center justify-between mb-2">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <UserCheck size={22} /> 代理承認設定
-        </h1>
-        <button
-          onClick={() => setShowNew(true)}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
-        >
-          <Plus size={16} /> 代理人を設定
-        </button>
-      </div>
-      <p className="text-sm text-gray-500 mb-6">
-        休暇などで不在の間、代理人があなたの代わりに休暇・経費・打刻修正・稟議を承認できます。承認依頼の通知も代理人に届きます。
-      </p>
+      <PageHeader
+        icon={UserCheck}
+        title="代理承認設定"
+        description="休暇などで不在の間、代理人があなたの代わりに休暇・経費・打刻修正・稟議を承認できます。承認依頼の通知も代理人に届きます。"
+        actions={
+          <>
+            <button
+              onClick={() => setShowNew(true)}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
+            >
+              <Plus size={16} /> 代理人を設定
+            </button>
+          </>
+        }
+      />
 
       {isLoading ? (
         <p className="text-gray-400 text-sm">読み込み中...</p>

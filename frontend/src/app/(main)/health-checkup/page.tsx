@@ -7,6 +7,7 @@ import { useAuthStore } from '@/lib/store'
 import { AlertTriangle, Pencil, Plus, Stethoscope } from 'lucide-react'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
 
+import PageHeader from '@/components/PageHeader'
 interface Checkup {
   id: string
   employee: string
@@ -85,31 +86,34 @@ export default function HealthCheckupPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <Stethoscope size={22} /> 健康診断
-        </h1>
-        <div className="flex items-center gap-2">
-          <select value={fy} onChange={(e) => setFy(Number(e.target.value))}
-                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
-            {[0, 1, 2].map((i) => {
-              const y = currentFiscalYear() - i
-              return <option key={y} value={y}>{y}年度</option>
-            })}
-          </select>
-          {isLabor && (
-            <button onClick={() => setEditing('new')}
-                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-              <Plus size={16} /> 登録
-            </button>
-          )}
-        </div>
-      </div>
-      <p className="text-sm text-gray-500 mb-6">
-        {isLabor
-          ? '健康情報は要配慮個人情報です。閲覧できるのは本人と労務・人事のみです（上司には表示されません）。'
-          : 'あなたの健康診断の記録です。再検査が必要な場合は期限までに受診し、労務担当に報告してください。'}
-      </p>
+      <PageHeader
+        icon={Stethoscope}
+        title="健康診断"
+        description={<>
+          {isLabor
+            ? '健康情報は要配慮個人情報です。閲覧できるのは本人と労務・人事のみです（上司には表示されません）。'
+            : 'あなたの健康診断の記録です。再検査が必要な場合は期限までに受診し、労務担当に報告してください。'}
+        </>}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              <select value={fy} onChange={(e) => setFy(Number(e.target.value))}
+                      className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                {[0, 1, 2].map((i) => {
+                  const y = currentFiscalYear() - i
+                  return <option key={y} value={y}>{y}年度</option>
+                })}
+              </select>
+              {isLabor && (
+                <button onClick={() => setEditing('new')}
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+                  <Plus size={16} /> 登録
+                </button>
+              )}
+            </div>
+          </>
+        }
+      />
 
       {isLabor && summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">

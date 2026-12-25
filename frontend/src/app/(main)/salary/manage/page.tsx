@@ -9,6 +9,7 @@ import { Calculator, Download, Upload, Play, Users } from 'lucide-react'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
 import HelpTip from '@/components/HelpTip'
 
+import PageHeader from '@/components/PageHeader'
 interface CalcResult { employee_number: string; employee_id: string; year: number; month: number; net_salary: number }
 
 export default function SalaryManagePage() {
@@ -84,9 +85,11 @@ export default function SalaryManagePage() {
 
   return (
     <div className="max-w-4xl">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-        <Calculator size={22} /> 給与計算管理
-      </h1>
+      <PageHeader
+        icon={Calculator}
+        title="給与計算管理"
+        description="勤怠をもとに給与明細を計算・修正し、確定します"
+      />
 
       {/* ===== 自動計算 ===== */}
       <section className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
