@@ -112,7 +112,7 @@ function WebhookEndpoints({ isAdmin }: { isAdmin: boolean }) {
                   <button onClick={() => toggle.mutate(ep)} className="text-gray-500 hover:text-blue-600">
                     {ep.is_active ? '停止' : '再開'}
                   </button>
-                  <button onClick={() => confirm('削除しますか？') && remove.mutate(ep.id)} className="text-gray-300 hover:text-red-500">
+                  <button aria-label="削除" data-tip="削除" onClick={() => confirm('削除しますか？') && remove.mutate(ep.id)} className="text-gray-300 hover:text-red-500">
                     <Trash2 size={14} />
                   </button>
                 </div>

@@ -785,7 +785,7 @@ function ProjectForm({
         >
           {isPending ? '処理中...' : isEdit ? '更新' : '作成'}
         </button>
-        <button
+        <button aria-label="やめる" data-tip="やめる"
           onClick={onCancel}
           className="px-3 py-1.5 bg-gray-200 hover:bg-gray-300 rounded text-xs"
         >

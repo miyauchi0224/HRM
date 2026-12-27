@@ -8,6 +8,7 @@ import { AlertTriangle, Pencil, Plus, Stethoscope } from 'lucide-react'
 import { EmployeePicker } from '@/components/form/EmployeePicker'
 
 import PageHeader from '@/components/PageHeader'
+import HelpTip from '@/components/HelpTip'
 interface Checkup {
   id: string
   employee: string
@@ -152,7 +153,7 @@ export default function HealthCheckupPage() {
                 {isLabor && <th className="text-left px-5 py-3 font-medium">氏名</th>}
                 <th className="text-left px-5 py-3 font-medium">種別</th>
                 <th className="text-left px-5 py-3 font-medium">受診日</th>
-                <th className="text-left px-5 py-3 font-medium">判定</th>
+                <th className="text-left px-5 py-3 font-medium">判定 <HelpTip size={12} placement="bottom" text={"A 異常なし / B 軽度異常 / C 要経過観察\nD 要再検査 / E 要治療\nD・E は再検査・受診が必要です。"} /></th>
                 <th className="text-left px-5 py-3 font-medium">再検査・受診</th>
                 {isLabor && <th className="px-5 py-3" />}
               </tr>

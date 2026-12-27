@@ -379,15 +379,15 @@ export default function AttendancePage() {
                 <thead>
                   <tr className="text-gray-500 border-b text-xs">
                     <th className="text-left py-2 font-medium">日付</th>
-                    <th className="text-left py-2 font-medium">出勤打刻<br/><span className="text-gray-400 font-normal">出社時刻</span></th>
-                    <th className="text-left py-2 font-medium">出勤時刻<br/><span className="text-gray-400 font-normal">勤務開始</span></th>
+                    <th className="text-left py-2 font-medium">出勤打刻 <HelpTip size={12} text={"実際にボタンを押した時刻（記録として残ります）。\n修正しても打刻の記録は変わりません。"} /><br/><span className="text-gray-400 font-normal">出社時刻</span></th>
+                    <th className="text-left py-2 font-medium">出勤時刻 <HelpTip size={12} text={"労働時間の計算に使う時刻。\n打刻と違うときは修正した時刻が入ります。"} /><br/><span className="text-gray-400 font-normal">勤務開始</span></th>
                     <th className="text-left py-2 font-medium">退勤打刻<br/><span className="text-gray-400 font-normal">退社時刻</span></th>
                     <th className="text-left py-2 font-medium">退勤時刻<br/><span className="text-gray-400 font-normal">勤務終了</span></th>
                     <th className="text-left py-2 font-medium">休憩(分)</th>
                     <th className="text-left py-2 font-medium">プロジェクト</th>
                     <th className="text-left py-2 font-medium">備考</th>
                     <th className="text-left py-2 font-medium">労働時間</th>
-                    <th className="text-left py-2 font-medium">残業</th>
+                    <th className="text-left py-2 font-medium">残業 <HelpTip size={12} text={"平日は 1 日 8 時間を超えた分、所定休日は働いた時間すべて。\n法定休日の労働は含みません。"} /></th>
                     <th className="py-2 w-16" />
                   </tr>
                 </thead>
@@ -484,7 +484,7 @@ export default function AttendancePage() {
                                     placeholder="分"
                                   />
                                   <span className="text-xs text-gray-400">分</span>
-                                  <button
+                                  <button aria-label="このプロジェクト行を削除" data-tip="このプロジェクト行を削除"
                                     onClick={() => removeProjectEntry(idx)}
                                     className="text-gray-300 hover:text-red-400"
                                   >
@@ -1042,13 +1042,13 @@ function ProjectsPanel() {
                       </td>
                       <td className="px-4 py-2">
                         <div className="flex gap-1.5">
-                          <button
+                          <button aria-label="保存" data-tip="保存"
                             onClick={() => updateMut.mutate({ id: p.id, data: editData })}
                             className="p-1 text-blue-600 hover:bg-blue-50 rounded"
                           >
                             <Check size={14} />
                           </button>
-                          <button
+                          <button aria-label="編集をやめる" data-tip="編集をやめる"
                             onClick={() => setEditId(null)}
                             className="p-1 text-gray-400 hover:bg-gray-100 rounded"
                           >
@@ -1080,13 +1080,13 @@ function ProjectsPanel() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1.5">
-                          <button
+                          <button aria-label="プロジェクトを編集" data-tip="プロジェクトを編集"
                             onClick={() => startEdit(p)}
                             className="p-1 text-gray-300 hover:text-blue-500 transition-colors"
                           >
                             <Pencil size={13} />
                           </button>
-                          <button
+                          <button aria-label="プロジェクトを削除" data-tip="プロジェクトを削除"
                             onClick={() => confirm('このプロジェクトを削除しますか？') && deleteMut.mutate(p.id)}
                             className="p-1 text-gray-300 hover:text-red-500 transition-colors"
                           >
@@ -1373,8 +1373,8 @@ function GanttPanel() {
                             </div>
                           </td>
                           <td className="px-3 py-2 text-right">
-                            <button onClick={() => { setEditTask(task); setTaskForm({ title: task.title, start_date: task.start_date ?? '', end_date: task.end_date ?? '', status: task.status, progress: task.progress, assignee: task.assignee ?? '', description: task.description }) }} className="p-1 text-gray-400 hover:text-blue-500"><Pencil size={12} /></button>
-                            <button onClick={() => { if (confirm('削除しますか？')) deleteTaskMut.mutate(task.id) }} className="p-1 text-gray-400 hover:text-red-500"><Trash2 size={12} /></button>
+                            <button aria-label="タスクを編集" data-tip="タスクを編集" onClick={() => { setEditTask(task); setTaskForm({ title: task.title, start_date: task.start_date ?? '', end_date: task.end_date ?? '', status: task.status, progress: task.progress, assignee: task.assignee ?? '', description: task.description }) }} className="p-1 text-gray-400 hover:text-blue-500"><Pencil size={12} /></button>
+                            <button aria-label="タスクを削除" data-tip="タスクを削除" onClick={() => { if (confirm('削除しますか？')) deleteTaskMut.mutate(task.id) }} className="p-1 text-gray-400 hover:text-red-500"><Trash2 size={12} /></button>
                           </td>
                         </tr>
                       )
@@ -1475,8 +1475,8 @@ function OvertimeDashboardPanel() {
       <div className="grid grid-cols-3 gap-3 mb-4">
         {[
           { label: '全社員', value: employees.length, cls: 'bg-white border-gray-200 text-gray-700' },
-          { label: '⚠ 警告（45h超）', value: yellowCount, cls: 'bg-yellow-50 border-yellow-200 text-yellow-700' },
-          { label: '🚨 超過（60h超/360h超）', value: redCount, cls: 'bg-red-50 border-red-200 text-red-700' },
+          { label: '⚠ 警告（月45h以上/年320h以上）', value: yellowCount, cls: 'bg-yellow-50 border-yellow-200 text-yellow-700' },
+          { label: '🚨 超過（月60h以上/年360h以上）', value: redCount, cls: 'bg-red-50 border-red-200 text-red-700' },
         ].map((item) => (
           <div key={item.label} className={`rounded-xl border p-4 text-center ${item.cls}`}>
             <p className="text-2xl font-bold">{item.value}</p>
@@ -1495,10 +1495,10 @@ function OvertimeDashboardPanel() {
                 <th className="text-left px-4 py-3 font-medium">社員番号</th>
                 <th className="text-left px-4 py-3 font-medium">氏名</th>
                 <th className="text-left px-4 py-3 font-medium">部署</th>
-                <th className="text-left px-4 py-3 font-medium">代表者</th>
-                <th className="text-right px-4 py-3 font-medium">月間残業(h)</th>
-                <th className="text-right px-4 py-3 font-medium">年間残業(h)</th>
-                <th className="text-center px-4 py-3 font-medium">状態</th>
+                <th className="text-left px-4 py-3 font-medium">代表者 <HelpTip size={12} text="部署の最初の管理職（上司として登録されている人）です" /></th>
+                <th className="text-right px-4 py-3 font-medium">月間残業(h) <HelpTip size={12} placement="bottom" text={"36協定の上限は月 45 時間。\n60 時間以上で赤になります。"} /></th>
+                <th className="text-right px-4 py-3 font-medium">年間残業(h) <HelpTip size={12} placement="bottom" text={"その年（1〜12 月）の合計。上限は年 360 時間。\n320 時間で黄、360 時間で赤になります。"} /></th>
+                <th className="text-center px-4 py-3 font-medium">状態 <HelpTip size={12} placement="bottom" text={"緑: 問題なし\n黄: 月 45 時間以上 または 年 320 時間以上\n赤: 月 60 時間以上 または 年 360 時間以上"} /></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -1528,7 +1528,7 @@ function OvertimeDashboardPanel() {
         )}
       </div>
       <p className="text-xs text-gray-400 mt-2">
-        閾値: 月45h超で警告 / 月60h超または年360h超で超過（36協定基準）
+        閾値: 月45h以上または年320h以上で警告 / 月60h以上または年360h以上で超過（36協定基準）
       </p>
     </div>
   )

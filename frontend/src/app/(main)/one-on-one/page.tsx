@@ -6,6 +6,7 @@ import api, { getAll } from '@/lib/api'
 import { Bot, CheckSquare, Lock, MessagesSquare, Plus, Square, Trash2 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
+import HelpTip from '@/components/HelpTip'
 interface ActionItem { text: string; owner: 'manager' | 'member'; done: boolean }
 
 interface Meeting {
@@ -180,7 +181,7 @@ function MeetingDetail({ meeting, onSaved }: { meeting: Meeting; onSaved: () => 
                   placeholder="話したいこと（どちらも編集できます）" />
       </div>
       <div>
-        <label className="text-sm font-medium text-gray-700 block mb-1">共有メモ</label>
+        <label className="text-sm font-medium text-gray-700 block mb-1">共有メモ <HelpTip size={12} text={"上司と部下の両方が見られるメモです。\n上司だけが見るメモは、下の「上司メモ」に書きます。"} /></label>
         <textarea rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} className={area}
                   placeholder="話した内容・決まったこと" />
       </div>
@@ -198,13 +199,13 @@ function MeetingDetail({ meeting, onSaved }: { meeting: Meeting; onSaved: () => 
         <ul className="space-y-1.5 mb-2">
           {items.map((it, i) => (
             <li key={i} className="flex items-center gap-2 text-sm">
-              <button onClick={() => setItems(items.map((x, j) => j === i ? { ...x, done: !x.done } : x))}
+              <button aria-label={it.done ? '未完了に戻す' : '完了にする'} data-tip={it.done ? '未完了に戻す' : '完了にする'} onClick={() => setItems(items.map((x, j) => j === i ? { ...x, done: !x.done } : x))}
                       className="text-gray-400 hover:text-blue-600">
                 {it.done ? <CheckSquare size={16} className="text-green-600" /> : <Square size={16} />}
               </button>
               <span className={`flex-1 ${it.done ? 'line-through text-gray-400' : 'text-gray-700'}`}>{it.text}</span>
               <span className="text-xs text-gray-400">{it.owner === 'manager' ? meeting.manager_name : meeting.member_name}</span>
-              <button onClick={() => setItems(items.filter((_, j) => j !== i))} className="text-gray-300 hover:text-red-500">
+              <button aria-label="この項目を削除" data-tip="この項目を削除" onClick={() => setItems(items.filter((_, j) => j !== i))} className="text-gray-300 hover:text-red-500">
                 <Trash2 size={13} />
               </button>
             </li>

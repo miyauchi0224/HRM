@@ -507,7 +507,7 @@ function PasswordSection() {
                 onChange={(e) => setPwForm((f) => ({ ...f, [key]: e.target.value }))}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm pr-10"
               />
-              <button type="button" onClick={toggle}
+              <button aria-label={show ? 'パスワードを隠す' : 'パスワードを表示'} data-tip={show ? 'パスワードを隠す' : 'パスワードを表示'} type="button" onClick={toggle}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                 {show ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
@@ -614,7 +614,7 @@ function AIKeySection() {
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
               />
-              <button type="button" onClick={() => setShowKey(!showKey)}
+              <button aria-label={showKey ? 'キーを隠す' : 'キーを表示'} data-tip={showKey ? 'キーを隠す' : 'キーを表示'} type="button" onClick={() => setShowKey(!showKey)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                 {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>

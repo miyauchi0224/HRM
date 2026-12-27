@@ -184,7 +184,7 @@ export default function OrgChartPage() {
               {/* パネルヘッダー */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50">
                 <p className="text-sm font-semibold text-gray-700">社員情報</p>
-                <button
+                <button aria-label="詳細を閉じる" data-tip="詳細を閉じる"
                   onClick={() => setSelectedId(null)}
                   className="text-gray-400 hover:text-gray-600 transition-colors"
                 >

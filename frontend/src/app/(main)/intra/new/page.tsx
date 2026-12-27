@@ -116,7 +116,7 @@ export default function IntraNewPage() {
       {/* ヘッダー */}
       <div className="flex items-center justify-between mb-4 shrink-0">
         <div className="flex items-center gap-3">
-          <button onClick={() => router.back()} className="text-gray-400 hover:text-white transition-colors">
+          <button aria-label="戻る" data-tip="戻る" onClick={() => router.back()} className="text-gray-400 hover:text-white transition-colors">
             <ArrowLeft size={18} />
           </button>
           <h1 className="text-lg font-bold text-white">記事を作成</h1>

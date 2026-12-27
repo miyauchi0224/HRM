@@ -6,6 +6,7 @@ import { useAuthStore } from '@/lib/store'
 import { Star, Plus, Send } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
+import HelpTip from '@/components/HelpTip'
 interface EvalPeriod { id: string; fiscal_year: number; period_type: string }
 interface EvalQuestion { id: string; category: string; text: string }
 interface Evaluation {
@@ -124,7 +125,7 @@ export default function EvaluationPage() {
             <thead className="text-xs text-gray-500 bg-gray-50 uppercase">
               <tr>
                 <th className="px-4 py-3 text-left">評価対象者</th>
-                <th className="px-4 py-3 text-left">評価種別</th>
+                <th className="px-4 py-3 text-left">評価種別 <HelpTip size={12} placement="bottom" text={"自己評価: 本人が自分を評価\n上司評価・同僚評価・部下評価: それぞれの立場の人が評価"} /></th>
                 <th className="px-4 py-3 text-left">評価者</th>
                 <th className="px-4 py-3 text-center">平均スコア</th>
               </tr>

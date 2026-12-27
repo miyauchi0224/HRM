@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 
 import PageHeader from '@/components/PageHeader'
+import HelpTip from '@/components/HelpTip'
 // ===== 型定義 =====
 interface DocumentCategory {
   id: string
@@ -263,7 +264,7 @@ export default function DocumentsPage() {
 
               {/* 公開範囲 */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">公開範囲</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">公開範囲 <HelpTip size={12} text={"全社員: 誰でも見られます\n人事のみ: 人事担当者だけが見られます"} /></label>
                 <select
                   value={newVisibility}
                   onChange={(e) => setNewVisibility(e.target.value as Document['visibility'])}

@@ -438,7 +438,7 @@ export default function ApprovalPage() {
                     {pendingFiles.map((f, i) => (
                       <li key={i} className="flex items-center justify-between text-xs bg-gray-50 rounded px-2 py-1">
                         <span className="truncate text-gray-700">{f.name} <span className="text-gray-400">({(f.size / 1024).toFixed(0)} KB)</span></span>
-                        <button onClick={() => setPendingFiles((prev) => prev.filter((_, j) => j !== i))} className="ml-2 text-gray-400 hover:text-red-500">×</button>
+                        <button aria-label="添付を外す" data-tip="添付を外す" onClick={() => setPendingFiles((prev) => prev.filter((_, j) => j !== i))} className="ml-2 text-gray-400 hover:text-red-500">×</button>
                       </li>
                     ))}
                   </ul>

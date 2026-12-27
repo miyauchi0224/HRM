@@ -318,7 +318,7 @@ function CourseCreateModal({ onClose, onCreated, isHR }: { onClose: () => void; 
                     <span className="text-gray-600 truncate max-w-[280px]">{f.name}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-gray-400">{formatSize(f.size)}</span>
-                      <button onClick={() => removeFile(i)} className="text-gray-400 hover:text-red-500"><X size={12} /></button>
+                      <button aria-label="添付を外す" data-tip="添付を外す" onClick={() => removeFile(i)} className="text-gray-400 hover:text-red-500"><X size={12} /></button>
                     </div>
                   </div>
                 ))}
@@ -393,7 +393,7 @@ function QuizModal({ courseId, isHR, onClose }: { courseId: string; isHR: boolea
               {quiz?.title ?? '理解度確認テスト'}
             </h2>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="閉じる" data-tip="閉じる" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
         </div>
 
         {isHR && (
@@ -529,7 +529,7 @@ function QuizModal({ courseId, isHR, onClose }: { courseId: string; isHR: boolea
                             </div>
                           )}
                         </div>
-                        <button onClick={() => deleteQuestionMut.mutate(q.id)}
+                        <button aria-label="この問題を削除" data-tip="この問題を削除" onClick={() => deleteQuestionMut.mutate(q.id)}
                           className="text-gray-300 hover:text-red-500 ml-3">
                           <X size={16} />
                         </button>

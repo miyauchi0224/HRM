@@ -320,7 +320,7 @@ export default function ChatPage() {
                             <span className="truncate">{f.name}</span>
                           </div>
                         )}
-                        <button
+                        <button aria-label="添付を外す" data-tip="添付を外す"
                           onClick={() => removeFile(i)}
                           className="absolute -top-1.5 -right-1.5 bg-gray-700 text-white rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
                         >
@@ -469,7 +469,7 @@ function MemberManagementModal({
             <Users size={20} className="text-blue-600" />
             メンバー管理
           </h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400">
+          <button aria-label="閉じる" data-tip="閉じる" onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400">
             <X size={18} />
           </button>
         </div>

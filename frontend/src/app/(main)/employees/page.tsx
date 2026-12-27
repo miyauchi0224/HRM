@@ -134,7 +134,7 @@ export default function EmployeesPage() {
               className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm"
             />
             {search && (
-              <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+              <button aria-label="検索をクリア" data-tip="検索をクリア" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
                 <X size={14} />
               </button>
             )}
@@ -585,7 +585,7 @@ function AddressSection({ emp, canEdit, onSaved }: { emp: Employee; canEdit: boo
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">住所・最寄り駅</h3>
         {canEdit && !editing && (
-          <button onClick={() => setEditing(true)} className="text-gray-300 hover:text-blue-500">
+          <button aria-label="編集" data-tip="編集" onClick={() => setEditing(true)} className="text-gray-300 hover:text-blue-500">
             <Pencil size={13} />
           </button>
         )}
@@ -645,7 +645,7 @@ function WorkplaceSection({ emp, canEdit, onSaved }: { emp: Employee; canEdit: b
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">勤務先・通勤経路</h3>
         {canEdit && !editing && (
-          <button onClick={() => setEditing(true)} className="text-gray-300 hover:text-blue-500">
+          <button aria-label="編集" data-tip="編集" onClick={() => setEditing(true)} className="text-gray-300 hover:text-blue-500">
             <Pencil size={13} />
           </button>
         )}

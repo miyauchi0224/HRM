@@ -449,7 +449,7 @@ export default function CalendarPanel() {
           <div className="bg-white rounded-lg p-6 w-96 shadow-lg">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-800">予定を追加</h3>
-              <button
+              <button aria-label="閉じる" data-tip="閉じる"
                 onClick={() => {
                   setNewEventModal(null)
                   setEventTitle('')
@@ -564,7 +564,7 @@ export default function CalendarPanel() {
           <div className="bg-white rounded-lg p-6 w-96 shadow-lg">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-800">予定を編集</h3>
-              <button
+              <button aria-label="閉じる" data-tip="閉じる"
                 onClick={() => {
                   setEditEventModal(null)
                   setEditTitle('')

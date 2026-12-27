@@ -8,6 +8,7 @@ import { Target, Plus, ChevronDown, ChevronRight, Send, Star, CheckCircle, Penci
 import { localMonth } from '@/lib/date'
 
 import PageHeader from '@/components/PageHeader'
+import HelpTip from '@/components/HelpTip'
 // ===== 型定義 =====
 interface MBOGoal {
   id: string
@@ -240,7 +241,7 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
         className="flex items-center gap-3 p-5 cursor-pointer hover:bg-gray-50"
         onClick={() => setOpen(!open)}
       >
-        <button className="text-gray-400">
+        <button aria-label={open ? '閉じる' : '開く'} data-tip={open ? '閉じる' : '開く'} className="text-gray-400">
           {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         </button>
         <div className="flex-1 min-w-0">
@@ -293,7 +294,7 @@ function GoalCard({ goal, isManager, totalWeight, onUpdate }: { goal: MBOGoal; i
                       rows={3} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none" />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">ウェイト（%）</label>
+                    <label className="text-xs text-gray-500 block mb-1">ウェイト（%） <HelpTip size={12} text={"この目標の重み（1〜100）。\n期の目標全体で合計 100% になるように配分します。"} /></label>
                     <input type="number" min={1} max={100} value={editWeight}
                       onChange={(e) => setEditWeight(Number(e.target.value))}
                       className="w-32 px-3 py-2 border border-gray-300 rounded-lg text-sm" />
@@ -511,7 +512,7 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs text-gray-500">次月の課題</label>
-              <button
+              <button aria-label="AI で課題の案を作る" data-tip="AI で課題の案を作る"
                 type="button"
                 onClick={suggestNextIssue}
                 disabled={nextIssueAiLoading || !result.trim()}
@@ -532,7 +533,7 @@ function ReportCard({ report, onUpdate }: { report: MBOReport; onUpdate: () => v
             />
           </div>
           <div>
-            <label className="text-xs text-gray-500 block mb-1">自己評価（0〜5）</label>
+            <label className="text-xs text-gray-500 block mb-1">自己評価（0〜5） <HelpTip size={12} text={"この月の進み具合を 0〜5 で付けます（5 が最も良い）。\n0.5 刻みで入力します。"} /></label>
             <input
               type="number"
               min={0}
@@ -732,7 +733,7 @@ function NewReportForm({ goalId, onSaved, submittedMonths = [] }: { goalId: stri
       <div>
         <div className="flex items-center justify-between mb-1">
           <label className="text-xs text-gray-500">次月の課題</label>
-          <button
+          <button aria-label="AI で課題の案を作る" data-tip="AI で課題の案を作る"
             type="button"
             onClick={suggestNextIssue}
             disabled={aiLoading || !result.trim()}
@@ -753,7 +754,7 @@ function NewReportForm({ goalId, onSaved, submittedMonths = [] }: { goalId: stri
         />
       </div>
       <div>
-        <label className="text-xs text-gray-500 block mb-1">自己評価（0〜5）</label>
+        <label className="text-xs text-gray-500 block mb-1">自己評価（0〜5） <HelpTip size={12} text={"この月の進み具合を 0〜5 で付けます（5 が最も良い）。\n0.5 刻みで入力します。"} /></label>
         <input
           type="number"
           min={0}
@@ -835,7 +836,7 @@ function NewGoalModal({
           </div>
 
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">達成水準</label>
+            <label className="text-sm font-medium text-gray-700 block mb-1">達成水準 <HelpTip size={12} text={"どうなれば達成とするかの基準です。\n数値や期限など、あとで判定できる形で書きます。"} /></label>
             <textarea
               value={targetLevel}
               onChange={(e) => setTarget(e.target.value)}
